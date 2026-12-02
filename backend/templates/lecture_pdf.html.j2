@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="{{ lecture.source.language | default('en') }}">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ lecture.title }} — FAINTLESS Study Pack</title>
+  <style>
+    @page {
+      size: {{ options.page_size }};
+      margin: {{ options.margin_mm }}mm;
+      @bottom-left {
+        content: "FAINTLESS Study Pack";
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #64748b;
+      }
+    }
+
+    :root {
+      {% if options.theme == "dark" %}
+      --page-bg: #070b1a;
+      --surface: #0d142b;
+      --surface-elevated: #131d3d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #24325e;
+      --accent: #ec4899;
+      --accent-strong: #f472b6;
+      --accent-bg: rgba(217, 70, 239, 0.14);
+      --formula-bg: #091026;
+      --formula-text: #f5d0fe;
+      --trap-bg: rgba(251, 191, 36, 0.08);
+      --trap-border: #f59e0b;
+      --trap-label: #fbbf24;
+      --badge-bg: #18254d;
+      --badge-text: #f9a8d4;
+      {% else %}
+      --page-bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-elevated: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --accent: #be185d;
+      --accent-strong: #9d174d;
+      --accent-bg: #fdf2f8;
+      --formula-bg: #0f172a;
+      --formula-text: #f5d0fe;
+      --trap-bg: #fffbeb;
+      --trap-border: #d97706;
+      --trap-label: #b45309;
+      --badge-bg: #f3e8ff;
+      --badge-text: #86198f;
+      {% endif %}
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--page-bg);
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.5;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .doc-header {
+      padding-bottom: 14pt;
+      margin-bottom: 16pt;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8pt;
+      font-size: 8.5pt;
+      color: var(--text-muted);
+    }
+
+    .brand-pill {
+      display: inline-block;
+      padding: 2pt 8pt;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-size: 8pt;
+    }
+
+    h1.lecture-title {
+      margin: 0 0 8pt;
+      font-size: 20pt;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6pt;
+      margin-bottom: 12pt;
+    }
+
+    .meta-pill {
+      display: inline-block;
+      padding: 2pt 8pt;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 8.5pt;
+    }
+
+    .meta-pill.is-accent {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    .tldr-card {
+      padding: 12pt 14pt;
+      border-radius: 8pt;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent);
+      border-left: 4pt solid var(--accent);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .tldr-label {
+      display: block;
+      font-size: 8pt;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-strong);
+      margin-bottom: 3pt;
+    }
+
+    .tldr-text {
+      margin: 0;
+      font-size: 10.5pt;
+      color: var(--text-main);
+    }
+
+    .section {
+      margin-top: 18pt;
+    }
+
+    h2.section-heading {
+      margin: 0 0 10pt;
+      font-size: 13pt;
+      color: var(--text-main);
+      padding-bottom: 4pt;
+      border-bottom: 1px solid var(--border);
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .note-block {
+      padding: 12pt 14pt;
+      margin-bottom: 12pt;
+      border-radius: 8pt;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8pt;
+      margin-bottom: 6pt;
+    }
+
+    h3.block-heading {
+      margin: 0;
+      font-size: 11.5pt;
+      color: var(--text-main);
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .slide-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4pt;
+      flex-shrink: 0;
+    }
+
+    .slide-badge {
+      display: inline-block;
+      padding: 1.5pt 6pt;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 8pt;
+      font-weight: 600;
+    }
+
+    .block-summary {
+      margin: 0 0 8pt;
+      color: var(--text-muted);
+    }
+
+    .key-points {
+      margin: 0 0 8pt;
+      padding-left: 16pt;
+    }
+
+    .key-points li {
+      margin-bottom: 3pt;
+    }
+
+    .formula-list {
+      margin-top: 8pt;
+    }
+
+    .formula-box {
+      padding: 7pt 10pt;
+      margin-bottom: 5pt;
+      border-radius: 6pt;
+      background: var(--formula-bg);
+      color: var(--formula-text);
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 9pt;
+      white-space: pre-wrap;
+      word-break: break-word;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .slide-images-grid {
+      margin-top: 9pt;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8pt;
+    }
+
+    .slide-image-card {
+      width: 48%;
+      padding: 6pt;
+      border-radius: 6pt;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .slide-image-card img {
+      display: block;
+      max-width: 100%;
+      max-height: 180pt;
+      height: auto;
+      margin: 0 auto 4pt;
+      border-radius: 4pt;
+    }
+
+    .slide-image-caption {
+      font-size: 8pt;
+      color: var(--text-muted);
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .image-fallback {
+      width: 100%;
+      padding: 8pt 10pt;
+      border-radius: 6pt;
+      border: 1px dashed var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 8.5pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .glossary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5pt;
+    }
+
+    .glossary-table thead {
+      display: table-header-group;
+    }
+
+    .glossary-table th,
+    .glossary-table td {
+      border: 1px solid var(--border);
+      padding: 6pt 8pt;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .glossary-table th {
+      background: var(--surface);
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .glossary-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .trap-card {
+      padding: 10pt 13pt;
+      margin-bottom: 10pt;
+      border-radius: 8pt;
+      background: var(--trap-bg);
+      border: 1px solid var(--trap-border);
+      border-left: 4pt solid var(--trap-border);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .trap-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8pt;
+      margin-bottom: 4pt;
+    }
+
+    .trap-badge {
+      font-size: 7.5pt;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--trap-label);
+      text-transform: uppercase;
+    }
+
+    .trap-title {
+      margin: 0 0 4pt;
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .trap-why {
+      margin: 0;
+      font-size: 9.5pt;
+      color: var(--text-muted);
+    }
+
+    .quiz-card {
+      padding: 11pt 13pt;
+      margin-bottom: 10pt;
+      border-radius: 8pt;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .quiz-question {
+      margin: 0 0 7pt;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .quiz-options {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .quiz-options li {
+      padding: 3pt 0;
+      color: var(--text-main);
+    }
+
+    .quiz-box {
+      display: inline-block;
+      width: 9pt;
+      height: 9pt;
+      border: 1px solid var(--border);
+      border-radius: 2pt;
+      margin-right: 6pt;
+      vertical-align: -1pt;
+    }
+
+    .answer-key-card {
+      padding: 9pt 12pt;
+      margin-bottom: 8pt;
+      border-radius: 6pt;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .answer-key-title {
+      margin: 0 0 3pt;
+      font-weight: 700;
+      color: var(--accent-strong);
+    }
+
+    .answer-key-explanation {
+      margin: 0;
+      font-size: 9.5pt;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <div class="brand-bar">
+      <span class="brand-pill">FAINTLESS · STUDY PACK</span>
+      <span>Saved: {{ formatted_created_at }}</span>
+    </div>
+    <h1 class="lecture-title">{{ lecture.title }}</h1>
+    <div class="meta-row">
+      <span class="meta-pill is-accent">Language: {{ lecture.source.language | upper }}</span>
+      {% if lecture.source.course_name %}
+      <span class="meta-pill">Course: {{ lecture.source.course_name }}</span>
+      {% endif %}
+      {% if lecture.source.lecturer %}
+      <span class="meta-pill">Lecturer: {{ lecture.source.lecturer }}</span>
+      {% endif %}
+      {% if lecture.source.slides_filename %}
+      <span class="meta-pill">
+        Slides: {{ lecture.source.slides_filename }}{% if lecture.source.slide_count %} ({{ lecture.source.slide_count }} slides){% endif %}
+      </span>
+      {% endif %}
+      {% if lecture.source.audio_filename %}
+      <span class="meta-pill">
+        Audio: {{ lecture.source.audio_filename }}{% if formatted_audio_duration %} ({{ formatted_audio_duration }}){% endif %}
+      </span>
+      {% endif %}
+    </div>
+    <div class="tldr-card">
+      <span class="tldr-label">TL;DR</span>
+      <p class="tldr-text">{{ lecture.tldr }}</p>
+    </div>
+  </header>
+
+  <section class="section">
+    <h2 class="section-heading">Study Notes</h2>
+    {% for item in resolved_blocks %}
+    <article class="note-block">
+      <div class="block-header">
+        <h3 class="block-heading">{{ loop.index }}. {{ item.block.heading }}</h3>
+        {% if item.block.slide_refs %}
+        <div class="slide-badges">
+          {% for slide_num in item.block.slide_refs %}
+          <span class="slide-badge">Slide {{ slide_num }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <p class="block-summary">{{ item.block.summary }}</p>
+      {% if item.block.key_points %}
+      <ul class="key-points">
+        {% for point in item.block.key_points %}
+        <li>{{ point }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if item.block.latex_formulas %}
+      <div class="formula-list">
+        {% for formula in item.block.latex_formulas %}
+        <div class="formula-box">{{ formula }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if options.include_images and item.images %}
+      <div class="slide-images-grid">
+        {% for img in item.images %}
+        {% if img.available and img.data_uri %}
+        <div class="slide-image-card">
+          <img src="{{ img.data_uri }}" alt="{{ img.image_ref }}" />
+          <div class="slide-image-caption">{{ img.image_ref }}</div>
+        </div>
+        {% else %}
+        <div class="image-fallback">
+          Image unavailable: <strong>{{ img.image_ref }}</strong> ({{ img.fallback_reason }})
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+
+  {% if options.include_glossary and lecture.glossary %}
+  <section class="section">
+    <h2 class="section-heading">Glossary</h2>
+    <table class="glossary-table">
+      <thead>
+        <tr>
+          <th style="width: 24%;">Term</th>
+          <th style="width: 52%;">Definition</th>
+          <th style="width: 24%;">Slide / Context</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for term in lecture.glossary %}
+        <tr>
+          <td><strong>{{ term.term }}</strong></td>
+          <td>{{ term.definition }}</td>
+          <td>{{ term.slide_or_context }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if options.include_exam_traps and lecture.exam_traps %}
+  <section class="section">
+    <h2 class="section-heading">Exam Traps</h2>
+    {% for trap in lecture.exam_traps %}
+    <article class="trap-card">
+      <div class="trap-head">
+        <span class="trap-badge">Exam Trap</span>
+        {% if trap.slide_refs %}
+        <div class="slide-badges">
+          {% for slide_num in trap.slide_refs %}
+          <span class="slide-badge">Slide {{ slide_num }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <p class="trap-title">{{ trap.trap }}</p>
+      <p class="trap-why"><strong>Why it matters:</strong> {{ trap.why_it_matters }}</p>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if options.include_quiz and lecture.quiz %}
+  <section class="section">
+    <h2 class="section-heading">Mini Quiz</h2>
+    {% set letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}
+    {% for q in lecture.quiz %}
+    <article class="quiz-card">
+      <p class="quiz-question">{{ loop.index }}. {{ q.question }}</p>
+      <ul class="quiz-options">
+        {% for opt in q.options %}
+        <li><span class="quiz-box"></span><strong>{{ letters[loop.index0] }}.</strong> {{ opt }}</li>
+        {% endfor %}
+      </ul>
+    </article>
+    {% endfor %}
+
+    {% if options.include_quiz_answers %}
+    <h2 class="section-heading" style="margin-top: 14pt;">Quiz Answer Key</h2>
+    {% for q in lecture.quiz %}
+    <div class="answer-key-card">
+      <p class="answer-key-title">
+        Q{{ loop.index }}: {{ letters[q.correct_index] }}. {{ q.options[q.correct_index] }}
+      </p>
+      <p class="answer-key-explanation">{{ q.explanation }}</p>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </section>
+  {% endif %}
+</body>
+</html>
