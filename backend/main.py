@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import re
 import shutil
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
+from dotenv import load_dotenv
 from fastapi import (
     Depends,
     FastAPI,
@@ -59,12 +61,28 @@ from backend.transcriber import (
 
 APP_NAME = "FAINTLESS"
 APP_VERSION = "0.1.0"
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
-DEFAULT_ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "data" / "artifacts"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+DEFAULT_ENV_PATH = PROJECT_ROOT / ".env"
+DEFAULT_ARTIFACTS_DIR = PROJECT_ROOT / "data" / "artifacts"
 ARTIFACTS_DIR_ENV_VAR = "FAINTLESS_ARTIFACTS_DIR"
+
+logger = logging.getLogger("faintless")
 
 _LECTURE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _SAFE_FILENAME_CHAR_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def load_env_file(dotenv_path: Path | str | None = None) -> bool:
+    """Load variables from .env if present without overriding existing env vars."""
+    path = Path(dotenv_path) if dotenv_path is not None else DEFAULT_ENV_PATH
+    if not path.is_file():
+        return False
+    return bool(load_dotenv(dotenv_path=path, override=False))
+
+
+def _is_env_configured(var_name: str) -> bool:
+    return bool(os.getenv(var_name, "").strip())
 
 
 def _parse_cors_origins() -> list[str]:
@@ -173,6 +191,11 @@ def get_pdf_exporter_factory(request: Request) -> Callable[[Path], LecturePDFExp
     return request.app.state.pdf_exporter_factory
 
 
+def get_pdf_engines_probe(request: Request) -> Callable[[], list[str]]:
+    """Resolve the probe returning available PDF rendering engine names."""
+    return request.app.state.pdf_engines_probe
+
+
 def create_app(
     db_path: Path | str | None = None,
     artifacts_dir: Path | str | None = None,
@@ -181,8 +204,13 @@ def create_app(
     transcriber_factory: Callable[[], AudioTranscriber] | None = None,
     llm_client_factory: Callable[[], LectureLLMClient] | None = None,
     pdf_exporter_factory: Callable[[Path], LecturePDFExporter] | None = None,
+    pdf_engines_probe: Callable[[], list[str]] | None = None,
+    load_env: bool = True,
 ) -> FastAPI:
     """Create and configure the FAINTLESS FastAPI application."""
+    if load_env:
+        load_env_file()
+
     storage = LectureStorage(db_path=db_path)
 
     if artifacts_dir is not None:
@@ -195,6 +223,16 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.storage.init_db()
         app.state.artifacts_dir.mkdir(parents=True, exist_ok=True)
+        logger.info(
+            "%s v%s ready | db=%s | artifacts=%s | ilmucode=%s | groq=%s | pdf_engines=%s",
+            APP_NAME,
+            APP_VERSION,
+            app.state.storage.db_path,
+            app.state.artifacts_dir,
+            _is_env_configured("ILMUCODE_API_KEY"),
+            _is_env_configured("GROQ_API_KEY"),
+            app.state.pdf_engines_probe(),
+        )
         yield
 
     application = FastAPI(
@@ -210,6 +248,9 @@ def create_app(
     application.state.llm_client_factory = llm_client_factory or IlmuCodeLLMClient
     application.state.pdf_exporter_factory = pdf_exporter_factory or (
         lambda lecture_dir: JinjaLecturePDFExporter(artifacts_dir=lecture_dir)
+    )
+    application.state.pdf_engines_probe = (
+        pdf_engines_probe or JinjaLecturePDFExporter.available_engines
     )
 
     application.add_middleware(
@@ -240,14 +281,18 @@ def create_app(
     @application.get("/health", response_model=HealthResponse, tags=["system"])
     async def health(
         store: LectureStorage = Depends(get_storage),
+        probe_pdf_engines: Callable[[], list[str]] = Depends(get_pdf_engines_probe),
     ) -> HealthResponse:
-        """Return service readiness and SQLite history count."""
+        """Return service readiness, SQLite count, and backend service flags."""
         return HealthResponse(
             status="ok",
             service=APP_NAME,
             version=APP_VERSION,
             storage_backend="sqlite",
             lectures_count=store.count_lectures(),
+            ilmucode_configured=_is_env_configured("ILMUCODE_API_KEY"),
+            groq_configured=_is_env_configured("GROQ_API_KEY"),
+            pdf_engines=probe_pdf_engines(),
         )
 
     @application.get(

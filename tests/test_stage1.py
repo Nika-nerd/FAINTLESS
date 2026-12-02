@@ -163,17 +163,23 @@ def test_storage_crud_and_persistence(tmp_path: Path) -> None:
 
 
 def test_api_endpoints_and_static_assets(tmp_path: Path) -> None:
-    app = create_app(db_path=tmp_path / "api_test.db")
+    app = create_app(
+        db_path=tmp_path / "api_test.db",
+        artifacts_dir=tmp_path / "artifacts",
+        load_env=False,
+    )
     with TestClient(app) as client:
         health_resp = client.get("/health")
         assert health_resp.status_code == 200
-        assert health_resp.json() == {
-            "status": "ok",
-            "service": "FAINTLESS",
-            "version": "0.1.0",
-            "storage_backend": "sqlite",
-            "lectures_count": 0,
-        }
+        health_data = health_resp.json()
+        assert health_data["status"] == "ok"
+        assert health_data["service"] == "FAINTLESS"
+        assert health_data["version"] == "0.1.0"
+        assert health_data["storage_backend"] == "sqlite"
+        assert health_data["lectures_count"] == 0
+        assert isinstance(health_data["ilmucode_configured"], bool)
+        assert isinstance(health_data["groq_configured"], bool)
+        assert isinstance(health_data["pdf_engines"], list)
 
         empty_list = client.get("/api/lectures")
         assert empty_list.status_code == 200

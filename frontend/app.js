@@ -11,6 +11,7 @@ const state = {
 const els = {
   healthDot: document.getElementById("health-dot"),
   healthText: document.getElementById("health-text"),
+  healthServices: document.getElementById("health-services"),
   historyCount: document.getElementById("history-count"),
   historyList: document.getElementById("history-list"),
   historyEmpty: document.getElementById("history-empty"),
@@ -111,9 +112,38 @@ async function fetchHealth() {
     const data = await res.json();
     els.healthDot.className = "status-dot is-ok";
     els.healthText.textContent = `${data.service} v${data.version} · ${data.storage_backend} (${data.lectures_count})`;
+
+    if (els.healthServices) {
+      els.healthServices.replaceChildren();
+      els.healthServices.appendChild(
+        createEl(
+          "span",
+          `service-pill ${data.ilmucode_configured ? "is-ready" : "is-warn"}`,
+          data.ilmucode_configured ? "ILMUcode: OK" : "ILMUcode: No key"
+        )
+      );
+      els.healthServices.appendChild(
+        createEl(
+          "span",
+          `service-pill ${data.groq_configured ? "is-ready" : "is-warn"}`,
+          data.groq_configured ? "Groq: OK" : "Groq: No key"
+        )
+      );
+      const engines = Array.isArray(data.pdf_engines) ? data.pdf_engines : [];
+      els.healthServices.appendChild(
+        createEl(
+          "span",
+          `service-pill ${engines.length > 0 ? "is-ready" : "is-warn"}`,
+          engines.length > 0 ? `PDF: ${engines.join(", ")}` : "PDF: Off"
+        )
+      );
+    }
   } catch (err) {
     els.healthDot.className = "status-dot is-error";
     els.healthText.textContent = "API unavailable";
+    if (els.healthServices) {
+      els.healthServices.replaceChildren();
+    }
   }
 }
 

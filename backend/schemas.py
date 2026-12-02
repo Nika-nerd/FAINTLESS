@@ -129,3 +129,6 @@ class HealthResponse(StrictModel):
     version: str
     storage_backend: Literal["sqlite"]
     lectures_count: int = Field(..., ge=0)
+    ilmucode_configured: bool = Field(default=False)
+    groq_configured: bool = Field(default=False)
+    pdf_engines: list[str] = Field(default_factory=list)

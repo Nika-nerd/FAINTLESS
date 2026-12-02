@@ -204,6 +204,33 @@ code {
   box-shadow: 0 0 10px rgba(251, 113, 133, 0.6);
 }
 
+.service-pills {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.service-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(7, 11, 26, 0.55);
+  color: var(--text-secondary);
+}
+
+.service-pill.is-ready {
+  border-color: rgba(52, 211, 153, 0.4);
+  color: var(--success);
+}
+
+.service-pill.is-warn {
+  border-color: rgba(251, 191, 36, 0.35);
+  color: var(--warning);
+}
+
 .sidebar-actions {
   margin-top: 12px;
   display: grid;
