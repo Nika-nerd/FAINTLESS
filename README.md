@@ -65,7 +65,7 @@ FAINTLESS/
 
 1. **Clone and create a virtual environment:**
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/Nika-nerd/FAINTLESS
    cd FAINTLESS
    python3 -m venv .venv
    source .venv/bin/activate
