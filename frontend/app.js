@@ -15,11 +15,15 @@ const els = {
   historyList: document.getElementById("history-list"),
   historyEmpty: document.getElementById("history-empty"),
   welcomeView: document.getElementById("welcome-view"),
+  processView: document.getElementById("process-view"),
   lectureView: document.getElementById("lecture-view"),
   lectureSourcePills: document.getElementById("lecture-source-pills"),
   lectureTimestamp: document.getElementById("lecture-timestamp"),
   lectureTitle: document.getElementById("lecture-title"),
   lectureTldr: document.getElementById("lecture-tldr"),
+  downloadPdfBtn: document.getElementById("download-pdf-btn"),
+  pdfIncludeAnswers: document.getElementById("pdf-include-answers"),
+  pdfError: document.getElementById("pdf-error"),
   tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
   tabCounts: {
     blocks: document.getElementById("tab-count-blocks"),
@@ -35,6 +39,17 @@ const els = {
   },
   easterBtn: document.getElementById("faint-easter-egg-btn"),
   easterPopover: document.getElementById("faint-easter-popover"),
+  openProcessBtn: document.getElementById("open-process-btn"),
+  heroProcessBtn: document.getElementById("hero-process-btn"),
+  cancelProcessBtn: document.getElementById("cancel-process-btn"),
+  cancelProcessTopBtn: document.getElementById("cancel-process-top-btn"),
+  processForm: document.getElementById("process-form"),
+  processSlidesInput: document.getElementById("process-slides"),
+  processAudioInput: document.getElementById("process-audio"),
+  processNotesInput: document.getElementById("process-notes"),
+  processLoading: document.getElementById("process-loading"),
+  processError: document.getElementById("process-error"),
+  submitProcessBtn: document.getElementById("submit-process-btn"),
   openImportBtn: document.getElementById("open-import-btn"),
   heroImportBtn: document.getElementById("hero-import-btn"),
   refreshHistoryBtn: document.getElementById("refresh-history-btn"),
@@ -57,6 +72,12 @@ function createEl(tag, className, text) {
   return el;
 }
 
+function showView(viewName) {
+  els.welcomeView.hidden = viewName !== "welcome";
+  els.processView.hidden = viewName !== "process";
+  els.lectureView.hidden = viewName !== "lecture";
+}
+
 function formatDate(isoString) {
   if (!isoString) return "";
   const date = new Date(isoString);
@@ -67,6 +88,20 @@ function formatDate(isoString) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function formatErrorDetail(detail, statusCode) {
+  if (!detail) return `HTTP ${statusCode}`;
+  if (typeof detail === "string") return detail;
+  return JSON.stringify(detail, null, 2);
+}
+
+function encodeArtifactPath(relPath) {
+  return String(relPath)
+    .split("/")
+    .filter((segment) => segment.length > 0)
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
 }
 
 async function fetchHealth() {
@@ -151,6 +186,8 @@ async function selectLecture(lectureId) {
     state.selectedLectureId = record.id;
     state.activeLecture = record;
     state.quizAnswers = {};
+    els.pdfError.hidden = true;
+    els.pdfError.textContent = "";
     renderHistoryList();
     renderLectureDetail();
   } catch (err) {
@@ -168,8 +205,7 @@ async function deleteLecture(lectureId) {
     if (state.selectedLectureId === lectureId) {
       state.selectedLectureId = null;
       state.activeLecture = null;
-      els.lectureView.hidden = true;
-      els.welcomeView.hidden = false;
+      showView("welcome");
     }
 
     await Promise.all([loadHistory(), fetchHealth()]);
@@ -181,13 +217,11 @@ async function deleteLecture(lectureId) {
 function renderLectureDetail() {
   const lecture = state.activeLecture;
   if (!lecture) {
-    els.lectureView.hidden = true;
-    els.welcomeView.hidden = false;
+    showView("welcome");
     return;
   }
 
-  els.welcomeView.hidden = true;
-  els.lectureView.hidden = false;
+  showView("lecture");
 
   els.lectureTitle.textContent = lecture.title;
   els.lectureTldr.textContent = lecture.tldr;
@@ -200,7 +234,7 @@ function renderLectureDetail() {
   els.tabCounts.exam_traps.textContent = String(lecture.exam_traps.length);
   els.tabCounts.quiz.textContent = String(lecture.quiz.length);
 
-  renderBlocksPanel(lecture.blocks);
+  renderBlocksPanel(lecture.blocks, lecture.id);
   renderGlossaryPanel(lecture.glossary);
   renderExamTrapsPanel(lecture.exam_traps);
   renderQuizPanel(lecture.quiz);
@@ -243,7 +277,25 @@ function renderSourcePills(source) {
   }
 }
 
-function renderBlocksPanel(blocks) {
+function renderFormulaBox(formula) {
+  const box = createEl("div", "formula-box");
+  if (window.katex && typeof window.katex.render === "function") {
+    try {
+      window.katex.render(formula, box, {
+        displayMode: true,
+        throwOnError: false,
+      });
+      return box;
+    } catch (err) {
+      box.textContent = formula;
+      return box;
+    }
+  }
+  box.textContent = formula;
+  return box;
+}
+
+function renderBlocksPanel(blocks, lectureId) {
   const panel = els.tabPanels.blocks;
   panel.replaceChildren();
 
@@ -282,9 +334,27 @@ function renderBlocksPanel(blocks) {
     if (Array.isArray(block.latex_formulas) && block.latex_formulas.length > 0) {
       const formulas = createEl("div", "formula-list");
       for (const formula of block.latex_formulas) {
-        formulas.appendChild(createEl("div", "formula-box", formula));
+        formulas.appendChild(renderFormulaBox(formula));
       }
       card.appendChild(formulas);
+    }
+
+    if (lectureId && Array.isArray(block.image_refs) && block.image_refs.length > 0) {
+      const grid = createEl("div", "slide-images-grid");
+      for (const imgRef of block.image_refs) {
+        const figure = createEl("figure", "slide-image-card");
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.alt = imgRef;
+        img.src = `/api/lectures/${encodeURIComponent(lectureId)}/artifacts/${encodeArtifactPath(imgRef)}`;
+        img.addEventListener("error", () => {
+          img.replaceWith(createEl("div", "slide-image-fallback", `Image unavailable: ${imgRef}`));
+        });
+        figure.appendChild(img);
+        figure.appendChild(createEl("figcaption", "slide-image-caption", imgRef));
+        grid.appendChild(figure);
+      }
+      card.appendChild(grid);
     }
 
     panel.appendChild(card);
@@ -428,6 +498,123 @@ function switchTab(tabName) {
   }
 }
 
+function openProcessView() {
+  els.processError.hidden = true;
+  els.processError.textContent = "";
+  els.processLoading.hidden = true;
+  els.submitProcessBtn.disabled = false;
+  showView("process");
+}
+
+function closeProcessView() {
+  if (state.activeLecture) {
+    showView("lecture");
+  } else {
+    showView("welcome");
+  }
+}
+
+async function handleProcessSubmit(event) {
+  event.preventDefault();
+  els.processError.hidden = true;
+  els.processError.textContent = "";
+
+  const hasSlides = els.processSlidesInput.files && els.processSlidesInput.files.length > 0;
+  const hasAudio = els.processAudioInput.files && els.processAudioInput.files.length > 0;
+  const hasNotes = els.processNotesInput.value.trim().length > 0;
+
+  if (!hasSlides && !hasAudio && !hasNotes) {
+    els.processError.textContent =
+      "Please provide at least one source: slide deck (.pdf/.pptx), audio file, or notes text.";
+    els.processError.hidden = false;
+    return;
+  }
+
+  const formData = new FormData(els.processForm);
+  if (!hasSlides) formData.delete("slides_file");
+  if (!hasAudio) formData.delete("audio_file");
+
+  els.processLoading.hidden = false;
+  els.submitProcessBtn.disabled = true;
+
+  try {
+    const res = await fetch("/api/lectures/process", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      els.processError.textContent = `Processing error (${res.status}):\n${formatErrorDetail(
+        errBody.detail,
+        res.status
+      )}`;
+      els.processError.hidden = false;
+      return;
+    }
+
+    const created = await res.json();
+    els.processForm.reset();
+    await Promise.all([loadHistory(), fetchHealth()]);
+    await selectLecture(created.id);
+  } catch (err) {
+    els.processError.textContent = `Network error: ${err.message}`;
+    els.processError.hidden = false;
+  } finally {
+    els.processLoading.hidden = true;
+    els.submitProcessBtn.disabled = false;
+  }
+}
+
+async function handleDownloadPdf() {
+  if (!state.activeLecture) return;
+
+  const lectureId = state.activeLecture.id;
+  const includeAnswers = Boolean(els.pdfIncludeAnswers && els.pdfIncludeAnswers.checked);
+  const url = `/api/lectures/${encodeURIComponent(
+    lectureId
+  )}/pdf?include_quiz_answers=${encodeURIComponent(String(includeAnswers))}`;
+
+  els.pdfError.hidden = true;
+  els.pdfError.textContent = "";
+  const originalLabel = els.downloadPdfBtn.textContent;
+  els.downloadPdfBtn.disabled = true;
+  els.downloadPdfBtn.textContent = "Exporting PDF…";
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      els.pdfError.textContent = `PDF export error (${res.status}): ${formatErrorDetail(
+        errBody.detail,
+        res.status
+      )}`;
+      els.pdfError.hidden = false;
+      return;
+    }
+
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+
+    const disposition = res.headers.get("content-disposition") || "";
+    const match = disposition.match(/filename="([^"]+)"/i);
+    link.download = match ? match[1] : `faintless-${lectureId.slice(0, 8)}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(blobUrl);
+  } catch (err) {
+    els.pdfError.textContent = `Network error while exporting PDF: ${err.message}`;
+    els.pdfError.hidden = false;
+  } finally {
+    els.downloadPdfBtn.disabled = false;
+    els.downloadPdfBtn.textContent = originalLabel;
+  }
+}
+
 function openImportModal() {
   els.importError.hidden = true;
   els.importError.textContent = "";
@@ -490,6 +677,13 @@ function initEvents() {
     els.easterBtn.setAttribute("aria-expanded", String(willOpen));
     document.body.classList.toggle("retro-faint-mode", willOpen);
   });
+
+  els.openProcessBtn.addEventListener("click", openProcessView);
+  els.heroProcessBtn.addEventListener("click", openProcessView);
+  els.cancelProcessBtn.addEventListener("click", closeProcessView);
+  els.cancelProcessTopBtn.addEventListener("click", closeProcessView);
+  els.processForm.addEventListener("submit", handleProcessSubmit);
+  els.downloadPdfBtn.addEventListener("click", handleDownloadPdf);
 
   els.openImportBtn.addEventListener("click", openImportModal);
   els.heroImportBtn.addEventListener("click", openImportModal);

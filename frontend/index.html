@@ -4,7 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FAINTLESS — Lecture Notes &amp; Exam Prep</title>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
 </head>
 <body>
   <div class="app-shell">
@@ -45,8 +55,11 @@
         </div>
 
         <div class="sidebar-actions">
-          <button type="button" id="open-import-btn" class="btn btn-primary">
-            + Import JSON
+          <button type="button" id="open-process-btn" class="btn btn-primary btn-full">
+            + New Lecture
+          </button>
+          <button type="button" id="open-import-btn" class="btn btn-ghost">
+            Import JSON
           </button>
           <button type="button" id="refresh-history-btn" class="btn btn-ghost" title="Refresh history">
             Refresh
@@ -65,8 +78,8 @@
         <div id="history-empty" class="history-empty" hidden>
           <p class="empty-title">No lectures saved yet</p>
           <p class="empty-hint">
-            Import a valid lecture JSON via <strong>+ Import JSON</strong> or send it to
-            <code>POST /api/lectures</code>.
+            Click <strong>+ New Lecture</strong> to process slides/audio, or use
+            <strong>Import JSON</strong>.
           </p>
         </div>
       </div>
@@ -80,15 +93,19 @@
     <main class="main-content" id="main-content">
       <section id="welcome-view" class="welcome-view">
         <div class="hero-card">
-          <span class="hero-eyebrow">Stage 2 · Parsing, Transcription &amp; Strict Contract</span>
+          <span class="hero-eyebrow">FAINTLESS · End-to-End Study Pipeline</span>
           <h2 class="hero-title">From slides and audio to exam-ready notes</h2>
           <p class="hero-description">
-            <strong>FAINTLESS</strong> combines a strict <code>LecturePayload</code> schema and
-            local SQLite history with PDF/PPTX slide parsing and Groq Whisper transcription.
+            Upload PDF/PPTX slides, a lecture recording, or raw study notes.
+            <strong>FAINTLESS</strong> extracts slide figures, transcribes speech with Groq Whisper,
+            synthesizes a strict <code>LecturePayload</code> via ILMUcode, and exports print-ready PDFs.
           </p>
           <div class="hero-actions">
-            <button type="button" id="hero-import-btn" class="btn btn-primary">
-              + Import Lecture JSON
+            <button type="button" id="hero-process-btn" class="btn btn-primary">
+              + Process New Lecture
+            </button>
+            <button type="button" id="hero-import-btn" class="btn btn-ghost">
+              Import Lecture JSON
             </button>
           </div>
         </div>
@@ -109,38 +126,150 @@
           <article class="readiness-card readiness-ready">
             <div class="readiness-head">
               <span class="readiness-status">Ready</span>
-              <span class="readiness-module">parsers.py</span>
+              <span class="readiness-module">parsers.py &amp; transcriber.py</span>
             </div>
-            <h3>Slide Parsers (PDF / PPTX)</h3>
+            <h3>Slide Parsers &amp; Groq Whisper</h3>
             <p>
-              PyMuPDF page text &amp; PNG rendering alongside python-pptx text, tables, speaker
-              notes, and embedded image extraction.
+              PDF/PPTX text, tables, notes, and image extraction paired with automatic chunked
+              audio transcription.
             </p>
           </article>
 
           <article class="readiness-card readiness-ready">
             <div class="readiness-head">
               <span class="readiness-status">Ready</span>
-              <span class="readiness-module">transcriber.py</span>
+              <span class="readiness-module">llm_client.py</span>
             </div>
-            <h3>Audio Transcription (Groq Whisper)</h3>
+            <h3>ILMUcode Synthesis &amp; Repair</h3>
             <p>
-              Async <code>GroqWhisperTranscriber</code> using <code>whisper-large-v3-turbo</code>
-              with automatic audio chunking and timestamp shifting.
+              OpenAI-compatible synthesis with grounded <code>image_refs</code> verification and
+              automatic JSON schema repair.
             </p>
           </article>
 
-          <article class="readiness-card readiness-interface">
+          <article class="readiness-card readiness-ready">
             <div class="readiness-head">
-              <span class="readiness-status">Interface</span>
-              <span class="readiness-module">llm_client.py &amp; pdf_exporter.py</span>
+              <span class="readiness-status">Ready</span>
+              <span class="readiness-module">pdf_exporter.py</span>
             </div>
-            <h3>LLM Synthesis &amp; PDF Export</h3>
+            <h3>Printable PDF Export</h3>
             <p>
-              Abstract <code>LectureLLMClient</code> and <code>LecturePDFExporter</code> contracts
-              ready for the next pipeline stage.
+              Jinja2 study pack template rendered via WeasyPrint or Playwright with clean
+              pagination and optional quiz answer keys.
             </p>
           </article>
+        </div>
+      </section>
+
+      <section id="process-view" class="process-view" hidden>
+        <div class="process-card">
+          <div class="process-header">
+            <div>
+              <span class="hero-eyebrow">Pipeline · POST /api/lectures/process</span>
+              <h2 class="process-title">Process Lecture Materials</h2>
+              <p class="process-subtitle">
+                Provide slides (<code>.pdf</code> / <code>.pptx</code>), an audio recording, or
+                study notes — at least one source is required.
+              </p>
+            </div>
+            <button type="button" id="cancel-process-top-btn" class="btn btn-ghost">
+              Back
+            </button>
+          </div>
+
+          <form id="process-form" class="process-form" enctype="multipart/form-data">
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="field-label" for="process-title">Lecture Title (optional)</label>
+                <input
+                  id="process-title"
+                  name="title"
+                  type="text"
+                  class="text-input"
+                  placeholder="e.g. Lecture 4: Lexical &amp; Syntax Analysis"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="process-language">Output Language</label>
+                <select id="process-language" name="language" class="text-input">
+                  <option value="en" selected>English (en)</option>
+                  <option value="ru">Russian (ru)</option>
+                  <option value="kk">Kazakh (kk)</option>
+                  <option value="ms">Malay (ms)</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="process-course">Course Name (optional)</label>
+                <input
+                  id="process-course"
+                  name="course_name"
+                  type="text"
+                  class="text-input"
+                  placeholder="e.g. COMP3002 Compilers"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="process-lecturer">Lecturer (optional)</label>
+                <input
+                  id="process-lecturer"
+                  name="lecturer"
+                  type="text"
+                  class="text-input"
+                  placeholder="e.g. Dr. Tan"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="process-slides">Slide Deck (.pdf or .pptx)</label>
+                <input
+                  id="process-slides"
+                  name="slides_file"
+                  type="file"
+                  accept=".pdf,.pptx"
+                  class="file-input"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="process-audio">Lecture Audio (.mp3, .m4a, .wav, ...)</label>
+                <input
+                  id="process-audio"
+                  name="audio_file"
+                  type="file"
+                  accept=".mp3,.m4a,.wav,.webm,.ogg,.flac,.mp4,.mpeg,.mpga"
+                  class="file-input"
+                />
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="process-notes">Additional Notes / Raw Text (optional)</label>
+              <textarea
+                id="process-notes"
+                name="notes_text"
+                rows="5"
+                class="notes-textarea"
+                placeholder="Paste extra lecture notes, syllabus context, or raw text if you want to supplement or synthesize without files..."
+              ></textarea>
+            </div>
+
+            <div id="process-loading" class="loading-banner" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Processing lecture materials (parsing slides, transcribing audio, synthesizing study pack)…</span>
+            </div>
+
+            <div id="process-error" class="form-error" hidden></div>
+
+            <div class="process-actions">
+              <button type="button" id="cancel-process-btn" class="btn btn-ghost">Cancel</button>
+              <button type="submit" id="submit-process-btn" class="btn btn-primary">
+                Generate Study Pack
+              </button>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -148,8 +277,18 @@
         <header class="lecture-header">
           <div class="lecture-header-top">
             <div class="lecture-meta-pills" id="lecture-source-pills"></div>
-            <span class="lecture-timestamp" id="lecture-timestamp"></span>
+            <div class="lecture-header-controls">
+              <span class="lecture-timestamp" id="lecture-timestamp"></span>
+              <label class="checkbox-pill">
+                <input type="checkbox" id="pdf-include-answers" />
+                <span>Quiz answers in PDF</span>
+              </label>
+              <button type="button" id="download-pdf-btn" class="btn btn-primary btn-sm">
+                Download PDF
+              </button>
+            </div>
           </div>
+          <div id="pdf-error" class="form-error" hidden></div>
           <h2 class="lecture-title" id="lecture-title"></h2>
           <div class="tldr-card">
             <span class="tldr-label">TL;DR</span>

@@ -47,12 +47,15 @@ class LectureSynthesisInput(StrictModel):
     course_name: str | None = Field(default=None, min_length=1, max_length=200)
     lecturer: str | None = Field(default=None, min_length=1, max_length=200)
     lecture_title: str | None = Field(default=None, min_length=1, max_length=300)
+    notes_text: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def validate_has_input_source(self) -> LectureSynthesisInput:
-        """Require at least a parsed slide deck or an audio transcript."""
-        if self.deck is None and self.transcript is None:
-            raise ValueError("At least one of 'deck' or 'transcript' must be provided.")
+        """Require at least a parsed slide deck, an audio transcript, or notes_text."""
+        if self.deck is None and self.transcript is None and not self.notes_text:
+            raise ValueError(
+                "At least one of 'deck', 'transcript', or 'notes_text' must be provided."
+            )
         return self
 
 
@@ -319,6 +322,11 @@ class IlmuCodeLLMClient(LectureLLMClient):
             user_sections.append(
                 f"Audio Transcript (detected language: {transcript.language}, duration: {_format_timestamp(transcript.duration_seconds)}):\n"
                 + transcript_body
+            )
+
+        if synthesis_input.notes_text:
+            user_sections.append(
+                "Additional Lecture Notes / Context:\n" + synthesis_input.notes_text
             )
 
         return [
