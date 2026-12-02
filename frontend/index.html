@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FAINTLESS — Конспекты лекций и подготовка к экзаменам</title>
+  <title>FAINTLESS — Lecture Notes &amp; Exam Prep</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="История конспектов">
+    <aside class="sidebar" aria-label="Lecture history">
       <div class="sidebar-header">
         <div class="brand-row">
           <div class="brand-mark" aria-hidden="true">F</div>
@@ -21,7 +21,7 @@
                 class="easter-badge"
                 aria-expanded="false"
                 aria-controls="faint-easter-popover"
-                title="Наследие прототипа FAINT"
+                title="Legacy of the FAINT prototype"
               >
                 ex-FAINT // v0
               </button>
@@ -31,42 +31,42 @@
         </div>
 
         <div id="faint-easter-popover" class="easter-popover" hidden>
-          <p class="easter-popover-title">Архивная заметка: от FAINT к FAINTLESS</p>
+          <p class="easter-popover-title">Archive Note: From FAINT to FAINTLESS</p>
           <p class="easter-popover-body">
-            Старый прототип <strong>FAINT</strong> падал в обморок на длинных слайдах и расплывчатых
-            промтах. В <strong>FAINTLESS</strong> на смену ему пришли строгий Pydantic v2 контракт,
-            проверка ссылок на слайды и отдельный трек «ловушек на экзамене».
+            The original <strong>FAINT</strong> prototype used to faint on dense slide decks and
+            fuzzy prompts. <strong>FAINTLESS</strong> upgrades it with a strict Pydantic v2 contract,
+            slide-grounded citations, and a dedicated Exam Traps track.
           </p>
         </div>
 
         <div class="status-bar">
           <span id="health-dot" class="status-dot" aria-hidden="true"></span>
-          <span id="health-text" class="status-text">Проверка API…</span>
+          <span id="health-text" class="status-text">Checking API…</span>
         </div>
 
         <div class="sidebar-actions">
           <button type="button" id="open-import-btn" class="btn btn-primary">
-            + Импорт JSON
+            + Import JSON
           </button>
-          <button type="button" id="refresh-history-btn" class="btn btn-ghost" title="Обновить историю">
-            Обновить
+          <button type="button" id="refresh-history-btn" class="btn btn-ghost" title="Refresh history">
+            Refresh
           </button>
         </div>
       </div>
 
       <div class="history-section">
         <div class="section-label-row">
-          <h2 class="section-label">История конспектов</h2>
+          <h2 class="section-label">Lecture History</h2>
           <span id="history-count" class="count-pill">0</span>
         </div>
 
         <ul id="history-list" class="history-list" aria-live="polite"></ul>
 
         <div id="history-empty" class="history-empty" hidden>
-          <p class="empty-title">История пока пуста</p>
+          <p class="empty-title">No lectures saved yet</p>
           <p class="empty-hint">
-            Загрузите валидный JSON-конспект через <strong>+ Импорт JSON</strong> или отправьте
-            его на <code>POST /api/lectures</code>.
+            Import a valid lecture JSON via <strong>+ Import JSON</strong> or send it to
+            <code>POST /api/lectures</code>.
           </p>
         </div>
       </div>
@@ -80,16 +80,15 @@
     <main class="main-content" id="main-content">
       <section id="welcome-view" class="welcome-view">
         <div class="hero-card">
-          <span class="hero-eyebrow">Stage 1 · Core &amp; Strict Data Contract</span>
-          <h2 class="hero-title">Из слайдов и аудио — в конспект без лишней воды</h2>
+          <span class="hero-eyebrow">Stage 2 · Parsing, Transcription &amp; Strict Contract</span>
+          <h2 class="hero-title">From slides and audio to exam-ready notes</h2>
           <p class="hero-description">
-            Каркас <strong>FAINTLESS</strong> запущен: локальная история SQLite и строгая схема
-            <code>LecturePayload</code> готовы принимать структурированные конспекты, термины,
-            экзаменационные ловушки и мини-квизы.
+            <strong>FAINTLESS</strong> combines a strict <code>LecturePayload</code> schema and
+            local SQLite history with PDF/PPTX slide parsing and Groq Whisper transcription.
           </p>
           <div class="hero-actions">
             <button type="button" id="hero-import-btn" class="btn btn-primary">
-              + Импортировать JSON конспекта
+              + Import Lecture JSON
             </button>
           </div>
         </div>
@@ -97,49 +96,49 @@
         <div class="readiness-grid">
           <article class="readiness-card readiness-ready">
             <div class="readiness-head">
-              <span class="readiness-status">Готово</span>
+              <span class="readiness-status">Ready</span>
               <span class="readiness-module">schemas.py &amp; storage.py</span>
             </div>
-            <h3>Контракт данных и история</h3>
+            <h3>Data Contract &amp; History</h3>
             <p>
-              Строгие Pydantic v2 модели (<code>extra="forbid"</code>), проверка индексов квиза и
-              персистентная история в SQLite (WAL).
+              Strict Pydantic v2 models (<code>extra="forbid"</code>), quiz index validation, and
+              persistent SQLite (WAL) history storage.
             </p>
           </article>
 
-          <article class="readiness-card readiness-interface">
+          <article class="readiness-card readiness-ready">
             <div class="readiness-head">
-              <span class="readiness-status">Интерфейс</span>
+              <span class="readiness-status">Ready</span>
               <span class="readiness-module">parsers.py</span>
             </div>
-            <h3>Парсер слайдов (PDF / PPTX)</h3>
+            <h3>Slide Parsers (PDF / PPTX)</h3>
             <p>
-              Контракт <code>SlideParser</code> и модели <code>ParsedDeck</code> / <code>ParsedSlide</code>
-              подготовлены, ожидают подключения реализации.
+              PyMuPDF page text &amp; PNG rendering alongside python-pptx text, tables, speaker
+              notes, and embedded image extraction.
             </p>
           </article>
 
-          <article class="readiness-card readiness-interface">
+          <article class="readiness-card readiness-ready">
             <div class="readiness-head">
-              <span class="readiness-status">Интерфейс</span>
+              <span class="readiness-status">Ready</span>
               <span class="readiness-module">transcriber.py</span>
             </div>
-            <h3>Транскрибация аудио</h3>
+            <h3>Audio Transcription (Groq Whisper)</h3>
             <p>
-              Асинхронный контракт <code>AudioTranscriber</code> и <code>TranscriptResult</code> с
-              таймкодами сегментов готовы к интеграции.
+              Async <code>GroqWhisperTranscriber</code> using <code>whisper-large-v3-turbo</code>
+              with automatic audio chunking and timestamp shifting.
             </p>
           </article>
 
           <article class="readiness-card readiness-interface">
             <div class="readiness-head">
-              <span class="readiness-status">Интерфейс</span>
+              <span class="readiness-status">Interface</span>
               <span class="readiness-module">llm_client.py &amp; pdf_exporter.py</span>
             </div>
-            <h3>LLM-синтез и PDF-экспорт</h3>
+            <h3>LLM Synthesis &amp; PDF Export</h3>
             <p>
-              Абстрактные клиенты <code>LectureLLMClient</code> и <code>LecturePDFExporter</code>
-              зафиксированы без фейковых заглушек.
+              Abstract <code>LectureLLMClient</code> and <code>LecturePDFExporter</code> contracts
+              ready for the next pipeline stage.
             </p>
           </article>
         </div>
@@ -158,7 +157,7 @@
           </div>
         </header>
 
-        <nav class="tabs-bar" role="tablist" aria-label="Разделы конспекта">
+        <nav class="tabs-bar" role="tablist" aria-label="Lecture sections">
           <button
             type="button"
             class="tab-btn is-active"
@@ -166,7 +165,7 @@
             aria-selected="true"
             data-tab="blocks"
           >
-            <span>Конспект</span>
+            <span>Notes</span>
             <span class="tab-count" id="tab-count-blocks">0</span>
           </button>
           <button
@@ -176,7 +175,7 @@
             aria-selected="false"
             data-tab="glossary"
           >
-            <span>Термины</span>
+            <span>Glossary</span>
             <span class="tab-count" id="tab-count-glossary">0</span>
           </button>
           <button
@@ -186,7 +185,7 @@
             aria-selected="false"
             data-tab="exam_traps"
           >
-            <span>Ловушки на экзамене</span>
+            <span>Exam Traps</span>
             <span class="tab-count" id="tab-count-exam_traps">0</span>
           </button>
           <button
@@ -196,7 +195,7 @@
             aria-selected="false"
             data-tab="quiz"
           >
-            <span>Мини-квиз</span>
+            <span>Mini Quiz</span>
             <span class="tab-count" id="tab-count-quiz">0</span>
           </button>
         </nav>
@@ -212,26 +211,26 @@
   <div id="import-modal" class="modal-backdrop" hidden>
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
       <div class="modal-header">
-        <h2 id="import-modal-title">Импорт JSON (<code>LecturePayload</code>)</h2>
-        <button type="button" id="close-import-btn" class="icon-btn" aria-label="Закрыть">&times;</button>
+        <h2 id="import-modal-title">Import JSON (<code>LecturePayload</code>)</h2>
+        <button type="button" id="close-import-btn" class="icon-btn" aria-label="Close">&times;</button>
       </div>
       <p class="modal-subtitle">
-        Отправляет payload напрямую в <code>POST /api/lectures</code> с полной Pydantic v2 валидацией.
+        Submits the payload directly to <code>POST /api/lectures</code> with strict Pydantic v2 validation.
       </p>
       <form id="import-form">
-        <label class="sr-only" for="import-json-input">JSON конспекта</label>
+        <label class="sr-only" for="import-json-input">Lecture JSON payload</label>
         <textarea
           id="import-json-input"
           class="json-textarea"
           rows="14"
           spellcheck="false"
-          placeholder='{"title": "...", "tldr": "...", "source": {"language": "ru"}, "blocks": [{"heading": "...", "summary": "..."}]}'
+          placeholder='{"title": "...", "tldr": "...", "source": {"language": "en"}, "blocks": [{"heading": "...", "summary": "..."}]}'
           required
         ></textarea>
         <div id="import-error" class="form-error" hidden></div>
         <div class="modal-actions">
-          <button type="button" id="cancel-import-btn" class="btn btn-ghost">Отмена</button>
-          <button type="submit" id="submit-import-btn" class="btn btn-primary">Сохранить в историю</button>
+          <button type="button" id="cancel-import-btn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="submit-import-btn" class="btn btn-primary">Save to History</button>
         </div>
       </form>
     </div>

@@ -61,7 +61,7 @@ function formatDate(isoString) {
   if (!isoString) return "";
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return isoString;
-  return date.toLocaleString("ru-RU", {
+  return date.toLocaleString("en-US", {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -78,7 +78,7 @@ async function fetchHealth() {
     els.healthText.textContent = `${data.service} v${data.version} · ${data.storage_backend} (${data.lectures_count})`;
   } catch (err) {
     els.healthDot.className = "status-dot is-error";
-    els.healthText.textContent = "API недоступен";
+    els.healthText.textContent = "API unavailable";
   }
 }
 
@@ -119,10 +119,10 @@ function renderHistoryList() {
     const title = createEl("span", "history-item-title", item.title);
     const meta = createEl("div", "history-item-meta");
 
-    const lang = item.source && item.source.language ? item.source.language.toUpperCase() : "RU";
+    const lang = item.source && item.source.language ? item.source.language.toUpperCase() : "EN";
     meta.appendChild(createEl("span", "meta-chip", lang));
-    meta.appendChild(createEl("span", "meta-chip", `${item.blocks_count} бл.`));
-    meta.appendChild(createEl("span", "meta-chip", `${item.quiz_count} квиз`));
+    meta.appendChild(createEl("span", "meta-chip", `${item.blocks_count} blocks`));
+    meta.appendChild(createEl("span", "meta-chip", `${item.quiz_count} quiz`));
     meta.appendChild(createEl("span", null, formatDate(item.created_at)));
 
     openBtn.appendChild(title);
@@ -130,8 +130,8 @@ function renderHistoryList() {
 
     const deleteBtn = createEl("button", "history-delete-btn", "×");
     deleteBtn.type = "button";
-    deleteBtn.title = "Удалить конспект";
-    deleteBtn.setAttribute("aria-label", `Удалить ${item.title}`);
+    deleteBtn.title = "Delete lecture";
+    deleteBtn.setAttribute("aria-label", `Delete ${item.title}`);
     deleteBtn.addEventListener("click", (ev) => {
       ev.stopPropagation();
       deleteLecture(item.id);
@@ -191,7 +191,7 @@ function renderLectureDetail() {
 
   els.lectureTitle.textContent = lecture.title;
   els.lectureTldr.textContent = lecture.tldr;
-  els.lectureTimestamp.textContent = `Сохранено: ${formatDate(lecture.created_at)}`;
+  els.lectureTimestamp.textContent = `Saved: ${formatDate(lecture.created_at)}`;
 
   renderSourcePills(lecture.source);
 
@@ -214,24 +214,31 @@ function renderSourcePills(source) {
 
   if (source.language) {
     els.lectureSourcePills.appendChild(
-      createEl("span", "source-pill is-accent", `Язык: ${source.language.toUpperCase()}`)
+      createEl("span", "source-pill is-accent", `Language: ${source.language.toUpperCase()}`)
     );
   }
   if (source.course_name) {
     els.lectureSourcePills.appendChild(createEl("span", "source-pill", source.course_name));
   }
   if (source.lecturer) {
-    els.lectureSourcePills.appendChild(createEl("span", "source-pill", `Лектор: ${source.lecturer}`));
+    els.lectureSourcePills.appendChild(createEl("span", "source-pill", `Lecturer: ${source.lecturer}`));
   }
   if (source.slides_filename) {
-    const countSuffix = source.slide_count ? ` (${source.slide_count} сл.)` : "";
+    const countSuffix = source.slide_count ? ` (${source.slide_count} slides)` : "";
     els.lectureSourcePills.appendChild(
-      createEl("span", "source-pill", `Слайды: ${source.slides_filename}${countSuffix}`)
+      createEl("span", "source-pill", `Slides: ${source.slides_filename}${countSuffix}`)
     );
   }
   if (source.audio_filename) {
+    let durationSuffix = "";
+    if (typeof source.audio_duration_seconds === "number") {
+      durationSuffix =
+        source.audio_duration_seconds >= 60
+          ? ` (${Math.round(source.audio_duration_seconds / 60)}m)`
+          : ` (${Math.round(source.audio_duration_seconds)}s)`;
+    }
     els.lectureSourcePills.appendChild(
-      createEl("span", "source-pill", `Аудио: ${source.audio_filename}`)
+      createEl("span", "source-pill", `Audio: ${source.audio_filename}${durationSuffix}`)
     );
   }
 }
@@ -241,7 +248,7 @@ function renderBlocksPanel(blocks) {
   panel.replaceChildren();
 
   if (!blocks || blocks.length === 0) {
-    panel.appendChild(createEl("div", "panel-empty", "Блоки конспекта отсутствуют."));
+    panel.appendChild(createEl("div", "panel-empty", "No note blocks available."));
     return;
   }
 
@@ -252,7 +259,7 @@ function renderBlocksPanel(blocks) {
 
     const refs = createEl("div", "refs-row");
     for (const slideNum of block.slide_refs || []) {
-      refs.appendChild(createEl("span", "ref-badge", `Слайд ${slideNum}`));
+      refs.appendChild(createEl("span", "ref-badge", `Slide ${slideNum}`));
     }
     for (const imgRef of block.image_refs || []) {
       refs.appendChild(createEl("span", "ref-badge", `Img: ${imgRef}`));
@@ -289,7 +296,7 @@ function renderGlossaryPanel(glossary) {
   panel.replaceChildren();
 
   if (!glossary || glossary.length === 0) {
-    panel.appendChild(createEl("div", "panel-empty", "Термины не добавлены."));
+    panel.appendChild(createEl("div", "panel-empty", "No glossary terms added."));
     return;
   }
 
@@ -309,7 +316,7 @@ function renderExamTrapsPanel(traps) {
   panel.replaceChildren();
 
   if (!traps || traps.length === 0) {
-    panel.appendChild(createEl("div", "panel-empty", "Экзаменационные ловушки не добавлены."));
+    panel.appendChild(createEl("div", "panel-empty", "No exam traps added."));
     return;
   }
 
@@ -321,7 +328,7 @@ function renderExamTrapsPanel(traps) {
     if (Array.isArray(trap.slide_refs) && trap.slide_refs.length > 0) {
       const refs = createEl("div", "refs-row");
       for (const slideNum of trap.slide_refs) {
-        refs.appendChild(createEl("span", "ref-badge", `Слайд ${slideNum}`));
+        refs.appendChild(createEl("span", "ref-badge", `Slide ${slideNum}`));
       }
       head.appendChild(refs);
     }
@@ -338,7 +345,7 @@ function renderQuizPanel(quiz) {
   panel.replaceChildren();
 
   if (!quiz || quiz.length === 0) {
-    panel.appendChild(createEl("div", "panel-empty", "Вопросы мини-квиза не добавлены."));
+    panel.appendChild(createEl("div", "panel-empty", "No mini-quiz questions added."));
     return;
   }
 
@@ -355,10 +362,10 @@ function renderQuizPanel(quiz) {
     createEl(
       "span",
       "quiz-score",
-      `Прогресс: ${answeredCount}/${quiz.length} · Верно: ${correctCount}`
+      `Progress: ${answeredCount}/${quiz.length} · Correct: ${correctCount}`
     )
   );
-  const resetBtn = createEl("button", "btn btn-ghost", "Сбросить ответы");
+  const resetBtn = createEl("button", "btn btn-ghost", "Reset answers");
   resetBtn.type = "button";
   resetBtn.addEventListener("click", () => {
     state.quizAnswers = {};
@@ -441,7 +448,7 @@ async function handleImportSubmit(event) {
   try {
     parsedPayload = JSON.parse(els.importJsonInput.value);
   } catch (err) {
-    els.importError.textContent = `Невалидный JSON: ${err.message}`;
+    els.importError.textContent = `Invalid JSON: ${err.message}`;
     els.importError.hidden = false;
     return;
   }
@@ -456,7 +463,7 @@ async function handleImportSubmit(event) {
     if (!res.ok) {
       const errorBody = await res.json().catch(() => ({}));
       const detail = errorBody.detail ? JSON.stringify(errorBody.detail, null, 2) : `HTTP ${res.status}`;
-      els.importError.textContent = `Ошибка валидации (${res.status}):\n${detail}`;
+      els.importError.textContent = `Validation error (${res.status}):\n${detail}`;
       els.importError.hidden = false;
       return;
     }
@@ -467,7 +474,7 @@ async function handleImportSubmit(event) {
     await Promise.all([loadHistory(), fetchHealth()]);
     await selectLecture(created.id);
   } catch (err) {
-    els.importError.textContent = `Сетевая ошибка: ${err.message}`;
+    els.importError.textContent = `Network error: ${err.message}`;
     els.importError.hidden = false;
   }
 }

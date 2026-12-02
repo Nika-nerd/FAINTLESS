@@ -219,6 +219,8 @@ def test_api_endpoints_and_static_assets(tmp_path: Path) -> None:
         index_resp = client.get("/")
         assert index_resp.status_code == 200
         assert "FAINTLESS" in index_resp.text
+        for label in ("Lecture History", "Notes", "Glossary", "Exam Traps", "Mini Quiz", "ex-FAINT"):
+            assert label in index_resp.text
 
         css_resp = client.get("/static/styles.css")
         assert css_resp.status_code == 200
