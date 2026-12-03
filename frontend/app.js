@@ -118,8 +118,8 @@ async function fetchHealth() {
       els.healthServices.appendChild(
         createEl(
           "span",
-          `service-pill ${data.ilmucode_configured ? "is-ready" : "is-warn"}`,
-          data.ilmucode_configured ? "ILMUcode: OK" : "ILMUcode: No key"
+          `service-pill ${data.deepseek_configured ? "is-ready" : "is-warn"}`,
+          data.deepseek_configured ? "DeepSeek: OK" : "DeepSeek: No key"
         )
       );
       els.healthServices.appendChild(

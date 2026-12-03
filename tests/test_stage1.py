@@ -177,7 +177,7 @@ def test_api_endpoints_and_static_assets(tmp_path: Path) -> None:
         assert health_data["version"] == "0.1.0"
         assert health_data["storage_backend"] == "sqlite"
         assert health_data["lectures_count"] == 0
-        assert isinstance(health_data["ilmucode_configured"], bool)
+        assert isinstance(health_data["deepseek_configured"], bool)
         assert isinstance(health_data["groq_configured"], bool)
         assert isinstance(health_data["pdf_engines"], list)
 

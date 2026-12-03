@@ -33,7 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from backend.llm_client import (
-    IlmuCodeLLMClient,
+    DeepSeekLLMClient,
     LLMClientError,
     LectureLLMClient,
     LectureSynthesisInput,
@@ -224,12 +224,12 @@ def create_app(
         app.state.storage.init_db()
         app.state.artifacts_dir.mkdir(parents=True, exist_ok=True)
         logger.info(
-            "%s v%s ready | db=%s | artifacts=%s | ilmucode=%s | groq=%s | pdf_engines=%s",
+            "%s v%s ready | db=%s | artifacts=%s | deepseek=%s | groq=%s | pdf_engines=%s",
             APP_NAME,
             APP_VERSION,
             app.state.storage.db_path,
             app.state.artifacts_dir,
-            _is_env_configured("ILMUCODE_API_KEY"),
+            _is_env_configured("DEEPSEEK_API_KEY"),
             _is_env_configured("GROQ_API_KEY"),
             app.state.pdf_engines_probe(),
         )
@@ -245,7 +245,7 @@ def create_app(
     application.state.artifacts_dir = resolved_artifacts
     application.state.slide_parser_resolver = slide_parser_resolver or get_slide_parser
     application.state.transcriber_factory = transcriber_factory or GroqWhisperTranscriber
-    application.state.llm_client_factory = llm_client_factory or IlmuCodeLLMClient
+    application.state.llm_client_factory = llm_client_factory or DeepSeekLLMClient
     application.state.pdf_exporter_factory = pdf_exporter_factory or (
         lambda lecture_dir: JinjaLecturePDFExporter(artifacts_dir=lecture_dir)
     )
@@ -290,7 +290,7 @@ def create_app(
             version=APP_VERSION,
             storage_backend="sqlite",
             lectures_count=store.count_lectures(),
-            ilmucode_configured=_is_env_configured("ILMUCODE_API_KEY"),
+            deepseek_configured=_is_env_configured("DEEPSEEK_API_KEY"),
             groq_configured=_is_env_configured("GROQ_API_KEY"),
             pdf_engines=probe_pdf_engines(),
         )
@@ -445,7 +445,7 @@ def create_app(
                 msg = str(exc)
                 code = (
                     status.HTTP_503_SERVICE_UNAVAILABLE
-                    if "ILMUCODE_API_KEY" in msg
+                    if "DEEPSEEK_API_KEY" in msg
                     else status.HTTP_502_BAD_GATEWAY
                 )
                 raise HTTPException(status_code=code, detail=msg) from exc

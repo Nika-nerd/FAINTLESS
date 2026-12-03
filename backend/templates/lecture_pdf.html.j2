@@ -10,13 +10,13 @@
       @bottom-left {
         content: "FAINTLESS Study Pack";
         font-family: "Inter", "Segoe UI", Arial, sans-serif;
-        font-size: 8.5pt;
+        font-size: 8pt;
         color: #64748b;
       }
       @bottom-right {
         content: "Page " counter(page) " of " counter(pages);
         font-family: "Inter", "Segoe UI", Arial, sans-serif;
-        font-size: 8.5pt;
+        font-size: 8pt;
         color: #64748b;
       }
     }
@@ -70,60 +70,75 @@
       background: var(--page-bg);
       color: var(--text-main);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      font-size: 10.5pt;
-      line-height: 1.5;
+      font-size: 9.75pt;
+      line-height: 1.44;
+      orphans: 3;
+      widows: 3;
       print-color-adjust: exact;
       -webkit-print-color-adjust: exact;
     }
 
+    p,
+    li {
+      orphans: 3;
+      widows: 3;
+    }
+
+    h1,
+    h2,
+    h3 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
     .doc-header {
-      padding-bottom: 14pt;
-      margin-bottom: 16pt;
-      border-bottom: 2px solid var(--accent);
+      padding-bottom: 10pt;
+      margin-bottom: 11pt;
+      border-bottom: 1.5pt solid var(--accent);
     }
 
     .brand-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8pt;
-      font-size: 8.5pt;
+      margin-bottom: 5pt;
+      font-size: 8pt;
       color: var(--text-muted);
     }
 
     .brand-pill {
       display: inline-block;
-      padding: 2pt 8pt;
+      padding: 1.5pt 7pt;
       border-radius: 999px;
       background: var(--accent);
       color: #ffffff;
       font-weight: 700;
       letter-spacing: 0.06em;
-      font-size: 8pt;
+      font-size: 7.5pt;
     }
 
     h1.lecture-title {
-      margin: 0 0 8pt;
-      font-size: 20pt;
-      line-height: 1.2;
+      margin: 0 0 6pt;
+      font-size: 17.5pt;
+      line-height: 1.18;
       color: var(--text-main);
     }
 
     .meta-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 6pt;
-      margin-bottom: 12pt;
+      gap: 4pt;
+      margin-bottom: 8pt;
     }
 
     .meta-pill {
       display: inline-block;
-      padding: 2pt 8pt;
+      padding: 1.5pt 7pt;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-muted);
-      font-size: 8.5pt;
+      font-size: 8pt;
     }
 
     .meta-pill.is-accent {
@@ -134,53 +149,55 @@
     }
 
     .tldr-card {
-      padding: 12pt 14pt;
-      border-radius: 8pt;
+      padding: 8.5pt 11pt;
+      border-radius: 6pt;
       background: var(--accent-bg);
       border: 1px solid var(--accent);
-      border-left: 4pt solid var(--accent);
+      border-left: 3.5pt solid var(--accent);
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     .tldr-label {
       display: block;
-      font-size: 8pt;
+      font-size: 7.5pt;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent-strong);
-      margin-bottom: 3pt;
+      margin-bottom: 2pt;
     }
 
     .tldr-text {
       margin: 0;
-      font-size: 10.5pt;
+      font-size: 9.75pt;
       color: var(--text-main);
     }
 
     .section {
-      margin-top: 18pt;
+      margin-top: 12pt;
+    }
+
+    .section:first-of-type {
+      margin-top: 0;
     }
 
     h2.section-heading {
-      margin: 0 0 10pt;
-      font-size: 13pt;
+      margin: 0 0 7pt;
+      font-size: 12pt;
       color: var(--text-main);
-      padding-bottom: 4pt;
+      padding-bottom: 3pt;
       border-bottom: 1px solid var(--border);
       break-after: avoid;
       page-break-after: avoid;
     }
 
     .note-block {
-      padding: 12pt 14pt;
-      margin-bottom: 12pt;
-      border-radius: 8pt;
+      padding: 9pt 11pt 10pt;
+      margin-bottom: 9pt;
+      border-radius: 6pt;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
-      break-inside: avoid;
-      page-break-inside: avoid;
     }
 
     .block-header {
@@ -188,115 +205,143 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 8pt;
-      margin-bottom: 6pt;
+      margin-bottom: 4.5pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      break-after: avoid;
+      page-break-after: avoid;
     }
 
     h3.block-heading {
       margin: 0;
-      font-size: 11.5pt;
+      font-size: 10.75pt;
+      line-height: 1.28;
       color: var(--text-main);
       break-after: avoid;
       page-break-after: avoid;
     }
 
     .slide-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4pt;
       flex-shrink: 0;
+      text-align: right;
+      line-height: 1.4;
     }
 
     .slide-badge {
       display: inline-block;
-      padding: 1.5pt 6pt;
+      margin-left: 3pt;
+      margin-bottom: 2pt;
+      padding: 1pt 5.5pt;
       border-radius: 999px;
       background: var(--badge-bg);
       color: var(--badge-text);
-      font-size: 8pt;
+      font-size: 7.5pt;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .block-summary {
-      margin: 0 0 8pt;
+      margin: 0 0 5.5pt;
       color: var(--text-muted);
     }
 
     .key-points {
-      margin: 0 0 8pt;
-      padding-left: 16pt;
+      margin: 0 0 5.5pt;
+      padding-left: 15pt;
     }
 
     .key-points li {
-      margin-bottom: 3pt;
+      margin-bottom: 2.5pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
 
     .formula-list {
-      margin-top: 8pt;
+      margin-top: 6pt;
     }
 
     .formula-box {
-      padding: 7pt 10pt;
-      margin-bottom: 5pt;
-      border-radius: 6pt;
+      padding: 5.5pt 8.5pt;
+      margin-bottom: 4pt;
+      border-radius: 5pt;
       background: var(--formula-bg);
       color: var(--formula-text);
       font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
-      font-size: 9pt;
+      font-size: 8.75pt;
       white-space: pre-wrap;
       word-break: break-word;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
-    .slide-images-grid {
-      margin-top: 9pt;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8pt;
+    .slide-images-container {
+      display: block;
+      clear: both;
+      margin: 8pt 0 2pt;
     }
 
-    .slide-image-card {
-      width: 48%;
-      padding: 6pt;
-      border-radius: 6pt;
+    .figure-card {
+      display: block;
+      width: 100%;
+      margin: 8pt 0 10pt;
+      padding: 7pt 8pt 8pt;
+      border-radius: 5pt;
       border: 1px solid var(--border);
       background: var(--surface);
+      text-align: center;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
-    .slide-image-card img {
-      display: block;
-      max-width: 100%;
-      max-height: 180pt;
-      height: auto;
-      margin: 0 auto 4pt;
-      border-radius: 4pt;
+    .figure-card:first-child {
+      margin-top: 0;
     }
 
-    .slide-image-caption {
+    .figure-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .figure-card img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 240px;
+      margin: 0 auto;
+      border-radius: 3pt;
+    }
+
+    .figure-caption {
+      display: block;
+      margin: 6pt 0 0;
+      padding: 0 4pt 1pt;
       font-size: 8pt;
+      line-height: 1.35;
       color: var(--text-muted);
       text-align: center;
-      word-break: break-word;
+      overflow-wrap: break-word;
+      word-break: normal;
     }
 
     .image-fallback {
+      display: block;
       width: 100%;
-      padding: 8pt 10pt;
-      border-radius: 6pt;
+      margin: 8pt 0 10pt;
+      padding: 6.5pt 9pt;
+      border-radius: 5pt;
       border: 1px dashed var(--border);
       background: var(--surface);
       color: var(--text-muted);
-      font-size: 8.5pt;
+      font-size: 8.25pt;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     .glossary-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 9.5pt;
+      font-size: 9pt;
     }
 
     .glossary-table thead {
@@ -306,9 +351,13 @@
     .glossary-table th,
     .glossary-table td {
       border: 1px solid var(--border);
-      padding: 6pt 8pt;
+      padding: 4.5pt 6.5pt;
       text-align: left;
       vertical-align: top;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
 
     .glossary-table th {
@@ -317,18 +366,19 @@
       font-weight: 700;
     }
 
+    table tr,
     .glossary-table tr {
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
-    .trap-card {
-      padding: 10pt 13pt;
-      margin-bottom: 10pt;
-      border-radius: 8pt;
+    .exam-trap-card {
+      padding: 7.5pt 10pt;
+      margin-bottom: 6.5pt;
+      border-radius: 6pt;
       background: var(--trap-bg);
       border: 1px solid var(--trap-border);
-      border-left: 4pt solid var(--trap-border);
+      border-left: 3.5pt solid var(--trap-border);
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -338,34 +388,36 @@
       justify-content: space-between;
       align-items: center;
       gap: 8pt;
-      margin-bottom: 4pt;
+      margin-bottom: 3pt;
     }
 
     .trap-badge {
-      font-size: 7.5pt;
+      font-size: 7.25pt;
       font-weight: 800;
       letter-spacing: 0.08em;
       color: var(--trap-label);
       text-transform: uppercase;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .trap-title {
-      margin: 0 0 4pt;
-      font-size: 10.5pt;
+      margin: 0 0 2.5pt;
+      font-size: 9.75pt;
       font-weight: 700;
       color: var(--text-main);
     }
 
     .trap-why {
       margin: 0;
-      font-size: 9.5pt;
+      font-size: 9pt;
       color: var(--text-muted);
     }
 
-    .quiz-card {
-      padding: 11pt 13pt;
-      margin-bottom: 10pt;
-      border-radius: 8pt;
+    .quiz-item {
+      padding: 8pt 10pt;
+      margin-bottom: 6.5pt;
+      border-radius: 6pt;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
       break-inside: avoid;
@@ -373,7 +425,7 @@
     }
 
     .quiz-question {
-      margin: 0 0 7pt;
+      margin: 0 0 5pt;
       font-weight: 700;
       color: var(--text-main);
     }
@@ -385,24 +437,24 @@
     }
 
     .quiz-options li {
-      padding: 3pt 0;
+      padding: 2pt 0;
       color: var(--text-main);
     }
 
     .quiz-box {
       display: inline-block;
-      width: 9pt;
-      height: 9pt;
+      width: 8.5pt;
+      height: 8.5pt;
       border: 1px solid var(--border);
       border-radius: 2pt;
-      margin-right: 6pt;
+      margin-right: 5pt;
       vertical-align: -1pt;
     }
 
     .answer-key-card {
-      padding: 9pt 12pt;
-      margin-bottom: 8pt;
-      border-radius: 6pt;
+      padding: 6.5pt 9.5pt;
+      margin-bottom: 5.5pt;
+      border-radius: 5pt;
       background: var(--surface);
       border: 1px solid var(--border);
       break-inside: avoid;
@@ -410,14 +462,14 @@
     }
 
     .answer-key-title {
-      margin: 0 0 3pt;
+      margin: 0 0 2pt;
       font-weight: 700;
       color: var(--accent-strong);
     }
 
     .answer-key-explanation {
       margin: 0;
-      font-size: 9.5pt;
+      font-size: 9pt;
       color: var(--text-muted);
     }
   </style>
@@ -484,16 +536,16 @@
       </div>
       {% endif %}
       {% if options.include_images and item.images %}
-      <div class="slide-images-grid">
+      <div class="slide-images-container">
         {% for img in item.images %}
         {% if img.available and img.data_uri %}
-        <div class="slide-image-card">
-          <img src="{{ img.data_uri }}" alt="{{ img.image_ref }}" />
-          <div class="slide-image-caption">{{ img.image_ref }}</div>
-        </div>
+        <figure class="figure-card">
+          <img src="{{ img.data_uri }}" alt="{{ img.caption or img.image_ref }}" />
+          <figcaption class="figure-caption">{{ img.caption or img.image_ref }}</figcaption>
+        </figure>
         {% else %}
         <div class="image-fallback">
-          Image unavailable: <strong>{{ img.image_ref }}</strong> ({{ img.fallback_reason }})
+          Image unavailable: <strong>{{ img.caption or img.image_ref }}</strong> ({{ img.fallback_reason }})
         </div>
         {% endif %}
         {% endfor %}
@@ -531,7 +583,7 @@
   <section class="section">
     <h2 class="section-heading">Exam Traps</h2>
     {% for trap in lecture.exam_traps %}
-    <article class="trap-card">
+    <article class="exam-trap-card">
       <div class="trap-head">
         <span class="trap-badge">Exam Trap</span>
         {% if trap.slide_refs %}
@@ -554,7 +606,7 @@
     <h2 class="section-heading">Mini Quiz</h2>
     {% set letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}
     {% for q in lecture.quiz %}
-    <article class="quiz-card">
+    <article class="quiz-item">
       <p class="quiz-question">{{ loop.index }}. {{ q.question }}</p>
       <ul class="quiz-options">
         {% for opt in q.options %}
@@ -565,7 +617,7 @@
     {% endfor %}
 
     {% if options.include_quiz_answers %}
-    <h2 class="section-heading" style="margin-top: 14pt;">Quiz Answer Key</h2>
+    <h2 class="section-heading" style="margin-top: 10pt;">Quiz Answer Key</h2>
     {% for q in lecture.quiz %}
     <div class="answer-key-card">
       <p class="answer-key-title">

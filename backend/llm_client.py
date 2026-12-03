@@ -1,4 +1,4 @@
-"""LLM lecture synthesis contract and ILMUcode OpenAI-compatible client."""
+"""LLM lecture synthesis contract and DeepSeek OpenAI-compatible client."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from backend.parsers import ExtractedImage, ParsedDeck
 from backend.schemas import LecturePayload, SourceMetadata, StrictModel
 from backend.transcriber import TranscriptResult
 
-DEFAULT_ILMUCODE_BASE_URL = "https://api.ilmucode.com/v1"
-DEFAULT_ILMUCODE_MODEL = "ilmu-text"
+DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+DEFAULT_DEEPSEEK_MODEL = "deepseek-chat"
 DEFAULT_TIMEOUT_SECONDS = 90.0
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_MAX_REPAIR_ATTEMPTS = 2
@@ -153,8 +153,8 @@ def _format_validation_error(exc: Exception) -> str:
     return str(exc)
 
 
-class IlmuCodeLLMClient(LectureLLMClient):
-    """OpenAI-compatible async client for ILMUcode lecture synthesis with JSON auto-repair."""
+class DeepSeekLLMClient(LectureLLMClient):
+    """OpenAI-compatible async client for DeepSeek lecture synthesis with JSON auto-repair."""
 
     def __init__(
         self,
@@ -172,36 +172,36 @@ class IlmuCodeLLMClient(LectureLLMClient):
         http_client: httpx.AsyncClient | None = None,
     ) -> None:
         resolved_key = (
-            api_key if api_key is not None else os.getenv("ILMUCODE_API_KEY", "")
+            api_key if api_key is not None else os.getenv("DEEPSEEK_API_KEY", "")
         ).strip()
         if not resolved_key:
             raise LLMClientError(
-                "ILMUCODE_API_KEY is missing. Pass api_key explicitly or set ILMUCODE_API_KEY in the environment."
+                "DEEPSEEK_API_KEY is missing. Pass api_key explicitly or set DEEPSEEK_API_KEY in the environment."
             )
 
         resolved_base_url = (
             base_url
             if base_url is not None
-            else os.getenv("ILMUCODE_BASE_URL", DEFAULT_ILMUCODE_BASE_URL)
+            else os.getenv("DEEPSEEK_BASE_URL", DEFAULT_DEEPSEEK_BASE_URL)
         ).strip().rstrip("/")
         if not resolved_base_url:
-            raise LLMClientError("ILMUCODE_BASE_URL cannot be empty.")
+            raise LLMClientError("DEEPSEEK_BASE_URL cannot be empty.")
 
         resolved_model = (
-            model if model is not None else os.getenv("ILMUCODE_MODEL", DEFAULT_ILMUCODE_MODEL)
+            model if model is not None else os.getenv("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL)
         ).strip()
         if not resolved_model:
-            raise LLMClientError("ILMUCODE_MODEL cannot be empty.")
+            raise LLMClientError("DEEPSEEK_MODEL cannot be empty.")
 
         if timeout_seconds is not None:
             resolved_timeout = float(timeout_seconds)
         else:
-            raw_timeout = os.getenv("ILMUCODE_TIMEOUT_SECONDS", "").strip()
+            raw_timeout = os.getenv("DEEPSEEK_TIMEOUT_SECONDS", "").strip()
             try:
                 resolved_timeout = float(raw_timeout) if raw_timeout else DEFAULT_TIMEOUT_SECONDS
             except ValueError as exc:
                 raise LLMClientError(
-                    f"Invalid ILMUCODE_TIMEOUT_SECONDS value: '{raw_timeout}'."
+                    f"Invalid DEEPSEEK_TIMEOUT_SECONDS value: '{raw_timeout}'."
                 ) from exc
 
         if resolved_timeout <= 0:
@@ -254,7 +254,7 @@ class IlmuCodeLLMClient(LectureLLMClient):
             "You are FAINTLESS, an academic lecture synthesizer for university students "
             "(including University of Nottingham Malaysia / UNM students).\n"
             "Your task is to convert raw lecture slides, speaker notes, and audio transcripts into "
-            "a rigorous, exam-oriented study pack returned as a single JSON object.\n\n"
+            "a rigorous, detailed, exam-oriented study pack returned as a single JSON object.\n\n"
             "STRICT RULES:\n"
             "1. Output ONLY a valid JSON object matching the LecturePayload JSON schema below. "
             "Do not add extra keys anywhere (`extra=\"forbid\"`).\n"
@@ -262,8 +262,9 @@ class IlmuCodeLLMClient(LectureLLMClient):
             "3. Preserve the provided SourceMetadata values accurately in `source`.\n"
             "4. Ground `slide_refs` in the 1-based slide numbers present in the input deck (or [] if no slides were provided).\n"
             "5. NEVER invent, guess, or alter `image_refs`. Every entry in `blocks[*].image_refs` MUST be copied verbatim from the provided `Available image_refs` list (or [] if none match or none are available).\n"
-            "6. Include high-yield `exam_traps` (common misconceptions, edge cases, notation pitfalls) and `quiz` items where `2 <= len(options) <= 6` and `0 <= correct_index < len(options)`.\n"
-            "7. Put mathematical equations in `latex_formulas` as clean LaTeX strings.\n\n"
+            "6. PRESERVE CONCRETE FACTUAL DETAIL (NO OVER-COMPRESSION): In every `NoteBlock` (`summary` and `key_points`), retain concrete examples, exact numbers, dates, percentages, thresholds, specific tool/platform/software/hardware/device names, lecturer anecdotes, caveats, and explicit distinctions/comparisons from the slides, speaker notes, transcript, or notes rather than collapsing them into vague high-level summaries.\n"
+            "7. Produce thorough, exam-ready study sections: comprehensive `glossary` definitions (including acronyms and named concepts anchored to slide/context), high-yield `exam_traps` (common misconceptions, caveats, subtle distinctions, edge cases), and `quiz` items where `2 <= len(options) <= 6` and `0 <= correct_index < len(options)` with clear explanations.\n"
+            "8. PLAIN READABLE PROSE vs. FORMULAS: Write all prose fields (`tldr`, `summary`, `key_points`, `glossary`, `exam_traps`, `quiz`) in clean, plain readable text. Do NOT wrap simple numbers, binary bits, units, or short tokens in raw `$...$` LaTeX delimiters (e.g., write `0/1`, `64-bit`, `100%` as plain text, NOT `$0/1$`). Put only genuine mathematical equations or symbolic expressions in `latex_formulas` as clean LaTeX strings without outer `$` or `$$` delimiters.\n\n"
             f"LecturePayload JSON Schema:\n{schema_json}"
         )
 
@@ -274,6 +275,11 @@ class IlmuCodeLLMClient(LectureLLMClient):
         user_sections: list[str] = [
             f"Lecture title hint: {title_hint}",
             f"Target output language: {synthesis_input.language} ({target_lang_desc})",
+            (
+                "Synthesis Depth Guidance: Merge complementary details across slides, speaker notes, "
+                "transcript, and additional notes. Keep concrete examples, exact numbers/durations, "
+                "named tools/platforms/devices, and lecturer caveats intact."
+            ),
             f"SourceMetadata (JSON):\n{source_metadata.model_dump_json(indent=2)}",
         ]
 

@@ -1,6 +1,6 @@
 # FAINTLESS
 
-> **ILMUcode: Jom Bina Hackathon (December 1–8, 2026)**
+> **FAINTLESS — DeepSeek-Powered Study Pipeline**
 > Turn lecture slides, audio recordings, and raw study notes into structured, exam-ready study packs.
 
 *Archive note:* **FAINTLESS** is the full evolution of an earlier **FAINT** prototype — replacing fragile prompt chains with strict Pydantic v2 contracts, slide-grounded figure citations, automatic JSON repair, and printable PDF study packs.
@@ -14,7 +14,7 @@
   - `PDFSlideParser` (`PyMuPDF`) extracts per-page text and renders page snapshots to PNG.
   - `PPTXSlideParser` (`python-pptx`) extracts slide text, tables, speaker notes, and embedded images.
 - **Chunked Audio Transcription (`backend/transcriber.py`)**: `GroqWhisperTranscriber` (`whisper-large-v3-turbo`) automatically splits oversized recordings with `ffmpeg`, shifts segment timestamps, and merges transcripts.
-- **Strict LLM Synthesis & Auto-Repair (`backend/llm_client.py`)**: `IlmuCodeLLMClient` talks to an OpenAI-compatible `/chat/completions` endpoint, enforces `LecturePayload` (`extra="forbid"`), blocks hallucinated `image_refs`, and repairs invalid JSON/schema responses.
+- **Strict LLM Synthesis & Auto-Repair (`backend/llm_client.py`)**: `DeepSeekLLMClient` talks to an OpenAI-compatible `/chat/completions` endpoint, enforces `LecturePayload` (`extra="forbid"`), blocks hallucinated `image_refs`, and repairs invalid JSON/schema responses.
 - **Local History Store (`backend/storage.py`)**: Zero-config SQLite (`WAL` mode) persistence for lectures, summaries, and deletion.
 - **Printable PDF Export (`backend/pdf_exporter.py`)**: Jinja2 print template (`backend/templates/lecture_pdf.html.j2`) rendered via **WeasyPrint** (or **Playwright** fallback) with `@page` pagination, `break-inside: avoid`, slide images, exam traps, and optional quiz answer keys.
 - **Web UI (`frontend/`)**: Deep-navy & magenta-pink interface with live service readiness badges, lecture history sidebar, **KaTeX** formula rendering, slide image previews, interactive **Mini Quiz**, raw JSON import, and a clickable `ex-FAINT // v0` easter egg.
@@ -32,7 +32,7 @@ FAINTLESS/
 │   ├── storage.py               # SQLite history persistence (WAL mode)
 │   ├── parsers.py               # PDFSlideParser (PyMuPDF) & PPTXSlideParser (python-pptx)
 │   ├── transcriber.py           # GroqWhisperTranscriber with ffmpeg chunking
-│   ├── llm_client.py            # IlmuCodeLLMClient with prompt builder & JSON auto-repair
+│   ├── llm_client.py            # DeepSeekLLMClient with prompt builder & JSON auto-repair
 │   ├── pdf_exporter.py          # JinjaLecturePDFExporter (WeasyPrint / Playwright)
 │   └── templates/
 │       └── lecture_pdf.html.j2  # Print-ready Jinja2 HTML/CSS study pack template
@@ -75,13 +75,13 @@ FAINTLESS/
    ```bash
    pip install -r requirements-dev.txt
    ```
-   > **Note for macOS WeasyPrint PDF export:** Install system Pango/Cairo libraries (`brew install pango gdk-pixbuf libffi`) if you want local WeasyPrint PDF rendering. On Linux/Docker, the `Dockerfile` installs them automatically.
+   > **Note for macOS WeasyPrint PDF export:** Install system Pango/Cairo/GLib libraries (`brew install pango cairo gdk-pixbuf libffi glib`) if you want local WeasyPrint PDF rendering. FAINTLESS automatically adds `/opt/homebrew/lib` and `/usr/local/lib` to `DYLD_FALLBACK_LIBRARY_PATH` on macOS; for standalone CLI usage outside the app you can set `DYLD_FALLBACK_LIBRARY_PATH="/opt/homebrew/lib:/usr/lib"`. On Linux/Docker, the `Dockerfile` installs them automatically.
 
 3. **Configure environment variables:**
    ```bash
    cp .env.example .env
    ```
-   Edit `.env` and fill in your keys (`ILMUCODE_API_KEY`, and `GROQ_API_KEY` if transcribing audio). System environment variables always take precedence over `.env`.
+   Edit `.env` and fill in your keys (`DEEPSEEK_API_KEY`, and `GROQ_API_KEY` if transcribing audio). System environment variables always take precedence over `.env`.
 
 4. **Start the server:**
    ```bash
@@ -99,10 +99,10 @@ FAINTLESS/
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `ILMUCODE_API_KEY` | *(required for LLM)* | API key for the ILMUcode OpenAI-compatible endpoint |
-| `ILMUCODE_BASE_URL` | `https://api.ilmucode.com/v1` | Base URL for `/chat/completions` |
-| `ILMUCODE_MODEL` | `ilmu-text` | Target model ID for lecture synthesis |
-| `ILMUCODE_TIMEOUT_SECONDS` | `90` | HTTP request timeout in seconds |
+| `DEEPSEEK_API_KEY` | *(required for LLM)* | API key for the DeepSeek OpenAI-compatible endpoint |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | Base URL for `/chat/completions` (compatible `/v1` endpoint also supported) |
+| `DEEPSEEK_MODEL` | `deepseek-chat` | Target model ID for lecture synthesis |
+| `DEEPSEEK_TIMEOUT_SECONDS` | `90` | HTTP request timeout in seconds |
 | `GROQ_API_KEY` | *(required for audio)* | Groq API key for `whisper-large-v3-turbo` |
 | `FAINTLESS_DB_PATH` | `data/faintless.db` | SQLite database file path |
 | `FAINTLESS_ARTIFACTS_DIR` | `data/artifacts` | Root directory for uploaded files and extracted slide PNGs |
@@ -114,7 +114,7 @@ FAINTLESS/
 
 | Method & Path | Description |
 | --- | --- |
-| `GET /health` | Service status, SQLite count, `ilmucode_configured`, `groq_configured`, `pdf_engines` |
+| `GET /health` | Service status, SQLite count, `deepseek_configured`, `groq_configured`, `pdf_engines` |
 | `GET /api/lectures` | Paginated lecture history ordered newest-first |
 | `POST /api/lectures` | Validate and store a pre-built `LecturePayload` JSON |
 | `POST /api/lectures/process` | `multipart/form-data` end-to-end pipeline (PDF/PPTX, audio, and/or notes) |
@@ -140,16 +140,16 @@ Then open `http://127.0.0.1:7860`.
 1. Create a new Space on Hugging Face and choose **Docker** as the Space SDK (blank template).
 2. Push this repository (containing `Dockerfile` at the root) to your Space repository.
 3. In **Settings → Variables and secrets**, add:
-   - Secret: `ILMUCODE_API_KEY`
+   - Secret: `DEEPSEEK_API_KEY`
    - Secret: `GROQ_API_KEY`
-   - Optional Variables: `ILMUCODE_BASE_URL`, `ILMUCODE_MODEL`
+   - Optional Variables: `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL`
 4. HF Spaces automatically routes traffic to port `7860` and runs as non-root UID `1000` (already configured in `Dockerfile`).
 
 ### Deploy to Render (Free Docker Web Service)
 
 1. Create a new **Web Service** on Render connected to your GitHub repo.
 2. Render automatically detects `Dockerfile` (`Runtime: Docker`) and injects `PORT`.
-3. Under **Environment**, set `ILMUCODE_API_KEY` and `GROQ_API_KEY` (plus optional `ILMUCODE_BASE_URL` / `ILMUCODE_MODEL`).
+3. Under **Environment**, set `DEEPSEEK_API_KEY` and `GROQ_API_KEY` (plus optional `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL`).
 4. Optional: attach a persistent disk mounted at `/app/data` if you want SQLite history and artifacts to survive restarts.
 
 ---

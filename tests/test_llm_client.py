@@ -1,4 +1,4 @@
-"""Unit tests for IlmuCodeLLMClient prompt construction, validation, repair, and HTTP error handling."""
+"""Unit tests for DeepSeekLLMClient prompt construction, validation, repair, and HTTP error handling."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ import httpx
 import pytest
 
 from backend.llm_client import (
-    DEFAULT_ILMUCODE_BASE_URL,
-    DEFAULT_ILMUCODE_MODEL,
-    IlmuCodeLLMClient,
+    DEFAULT_DEEPSEEK_BASE_URL,
+    DEFAULT_DEEPSEEK_MODEL,
+    DeepSeekLLMClient,
     LLMClientError,
     LectureSynthesisInput,
     extract_json_text,
@@ -141,29 +141,33 @@ def _chat_completion_body(content: str) -> dict[str, Any]:
 
 
 def test_llm_client_configuration_and_missing_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ILMUCODE_API_KEY", raising=False)
-    with pytest.raises(LLMClientError, match="ILMUCODE_API_KEY"):
-        IlmuCodeLLMClient()
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    with pytest.raises(LLMClientError, match="DEEPSEEK_API_KEY"):
+        DeepSeekLLMClient()
 
-    monkeypatch.setenv("ILMUCODE_API_KEY", "env-key-123")
-    monkeypatch.setenv("ILMUCODE_BASE_URL", "https://custom.ilmu.example/v1/")
-    monkeypatch.setenv("ILMUCODE_MODEL", "ilmu-pro-test")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "env-key-123")
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://custom.deepseek.example/v1/")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-reasoner-test")
+    monkeypatch.setenv("DEEPSEEK_TIMEOUT_SECONDS", "45")
 
-    client = IlmuCodeLLMClient()
+    client = DeepSeekLLMClient()
     assert client.api_key == "env-key-123"
-    assert client.base_url == "https://custom.ilmu.example/v1"
-    assert client.chat_completions_url == "https://custom.ilmu.example/v1/chat/completions"
-    assert client.model == "ilmu-pro-test"
+    assert client.base_url == "https://custom.deepseek.example/v1"
+    assert client.chat_completions_url == "https://custom.deepseek.example/v1/chat/completions"
+    assert client.model == "deepseek-reasoner-test"
+    assert client.timeout_seconds == 45.0
 
-    monkeypatch.delenv("ILMUCODE_BASE_URL", raising=False)
-    monkeypatch.delenv("ILMUCODE_MODEL", raising=False)
-    default_client = IlmuCodeLLMClient(api_key="explicit-key")
-    assert default_client.base_url == DEFAULT_ILMUCODE_BASE_URL
-    assert default_client.model == DEFAULT_ILMUCODE_MODEL
+    monkeypatch.delenv("DEEPSEEK_BASE_URL", raising=False)
+    monkeypatch.delenv("DEEPSEEK_MODEL", raising=False)
+    monkeypatch.delenv("DEEPSEEK_TIMEOUT_SECONDS", raising=False)
+    default_client = DeepSeekLLMClient(api_key="explicit-key")
+    assert default_client.base_url == DEFAULT_DEEPSEEK_BASE_URL
+    assert default_client.chat_completions_url == "https://api.deepseek.com/chat/completions"
+    assert default_client.model == DEFAULT_DEEPSEEK_MODEL
 
 
 def test_prompt_includes_metadata_slides_notes_images_and_transcript() -> None:
-    client = IlmuCodeLLMClient(api_key="test-key")
+    client = DeepSeekLLMClient(api_key="test-key")
     synthesis_input = _build_synthesis_input(language="en")
     messages = client.build_messages(synthesis_input)
 
@@ -179,6 +183,22 @@ def test_prompt_includes_metadata_slides_notes_images_and_transcript() -> None:
     assert 'image_ref: "slide_001.png" | slide_number: 1 | caption: "DFA transition diagram"' in user_msg
     assert "Emphasize longest-match rule during scanning." in user_msg
     assert "[00:12 - 00:25] Remember that left recursion breaks top-down LL(1) parsers." in user_msg
+
+
+def test_prompt_instructs_concrete_detail_and_plain_readable_prose() -> None:
+    client = DeepSeekLLMClient(api_key="test-key")
+    messages = client.build_messages(_build_synthesis_input(language="en"))
+
+    system_msg = messages[0]["content"]
+    user_msg = messages[1]["content"]
+
+    assert "PRESERVE CONCRETE FACTUAL DETAIL" in system_msg
+    assert "concrete examples" in system_msg
+    assert "tool/platform/software/hardware/device names" in system_msg
+    assert "anecdotes, caveats" in system_msg
+    assert "PLAIN READABLE PROSE" in system_msg
+    assert "NOT `$0/1$`" in system_msg
+    assert "Synthesis Depth Guidance:" in user_msg
 
 
 def test_extract_json_text_handles_fences_and_surrounding_prose() -> None:
@@ -206,10 +226,10 @@ def test_synthesize_lecture_success_with_fenced_json() -> None:
             json=_chat_completion_body(f"```json\n{payload_json}\n```"),
         )
 
-    client = IlmuCodeLLMClient(
-        api_key="secret-ilmu-key",
-        base_url="https://mock.ilmucode.test/v1",
-        model="ilmu-large",
+    client = DeepSeekLLMClient(
+        api_key="secret-deepseek-key",
+        base_url="https://mock.deepseek.test/v1",
+        model="deepseek-chat",
         transport=httpx.MockTransport(handler),
     )
 
@@ -217,9 +237,9 @@ def test_synthesize_lecture_success_with_fenced_json() -> None:
 
     assert len(captured_requests) == 1
     req = captured_requests[0]
-    assert req["url"] == "https://mock.ilmucode.test/v1/chat/completions"
-    assert req["auth"] == "Bearer secret-ilmu-key"
-    assert req["body"]["model"] == "ilmu-large"
+    assert req["url"] == "https://mock.deepseek.test/v1/chat/completions"
+    assert req["auth"] == "Bearer secret-deepseek-key"
+    assert req["body"]["model"] == "deepseek-chat"
     assert req["body"]["response_format"] == {"type": "json_object"}
 
     assert result.title == "Lexical & Syntax Analysis"
@@ -238,7 +258,7 @@ def test_synthesize_lecture_repairs_invalid_json() -> None:
             return httpx.Response(200, json=_chat_completion_body('{"title": "Broken"'))
         return httpx.Response(200, json=_chat_completion_body(valid_json))
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="test-key",
         max_repair_attempts=2,
         transport=httpx.MockTransport(handler),
@@ -271,7 +291,7 @@ def test_synthesize_lecture_repairs_validation_and_hallucinated_image_ref() -> N
             return httpx.Response(200, json=_chat_completion_body(json.dumps(almost_good)))
         return httpx.Response(200, json=_chat_completion_body(json.dumps(good_payload)))
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="test-key",
         max_repair_attempts=2,
         transport=httpx.MockTransport(handler),
@@ -294,7 +314,7 @@ def test_synthesize_lecture_exhausts_repair_attempts() -> None:
         call_count += 1
         return httpx.Response(200, json=_chat_completion_body(json.dumps(invalid_payload)))
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="test-key",
         max_repair_attempts=2,
         transport=httpx.MockTransport(handler),
@@ -314,7 +334,7 @@ def test_synthesize_lecture_http_401_fails_without_retry() -> None:
         call_count += 1
         return httpx.Response(401, json={"error": {"message": "Invalid API key"}})
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="bad-key",
         max_retries=2,
         retry_backoff_seconds=0.0,
@@ -335,7 +355,7 @@ def test_synthesize_lecture_http_500_retries_and_fails() -> None:
         call_count += 1
         return httpx.Response(500, text="Internal Server Error")
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="test-key",
         max_retries=2,
         retry_backoff_seconds=0.0,
@@ -359,7 +379,7 @@ def test_synthesize_lecture_retries_transient_500_then_succeeds() -> None:
             return httpx.Response(503, text="Service Unavailable")
         return httpx.Response(200, json=_chat_completion_body(valid_json))
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="test-key",
         max_retries=2,
         retry_backoff_seconds=0.0,
@@ -379,7 +399,7 @@ def test_synthesize_lecture_timeout_maps_to_llm_client_error() -> None:
         call_count += 1
         raise httpx.ReadTimeout("request timed out", request=request)
 
-    client = IlmuCodeLLMClient(
+    client = DeepSeekLLMClient(
         api_key="test-key",
         max_retries=1,
         retry_backoff_seconds=0.0,

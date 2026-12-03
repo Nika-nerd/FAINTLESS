@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
+import json
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import Field
 
 from backend.schemas import NonEmptyStr, PositiveSlideNumber, StrictModel
+
+IMAGE_METADATA_FILENAME = "image_metadata.json"
 
 
 class ExtractedImage(StrictModel):
@@ -68,6 +71,24 @@ def _infer_title_from_text(text: str) -> str | None:
         if cleaned:
             return cleaned[:300]
     return None
+
+
+def _write_image_metadata(artifacts_dir: Path, slides: list[ParsedSlide]) -> None:
+    """Persist per-image slide title and caption hints for downstream PDF captions."""
+    metadata: dict[str, dict[str, Any]] = {}
+    for slide in slides:
+        for image in slide.images:
+            metadata[image.image_ref] = {
+                "slide_number": image.slide_number,
+                "slide_title": slide.title,
+                "caption_hint": image.caption_hint,
+            }
+    if not metadata:
+        return
+    (artifacts_dir / IMAGE_METADATA_FILENAME).write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 class PDFSlideParser(SlideParser):
@@ -143,6 +164,7 @@ class PDFSlideParser(SlideParser):
         finally:
             doc.close()
 
+        _write_image_metadata(artifacts_dir, slides)
         return ParsedDeck(
             filename=file_path.name,
             format="pdf",
@@ -274,6 +296,7 @@ class PPTXSlideParser(SlideParser):
                 )
             )
 
+        _write_image_metadata(artifacts_dir, slides)
         return ParsedDeck(
             filename=file_path.name,
             format="pptx",

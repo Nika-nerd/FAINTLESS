@@ -6,6 +6,7 @@ import base64
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.llm_client import LLMClientError, LectureLLMClient, LectureSynthesisInput
@@ -17,7 +18,12 @@ from backend.parsers import (
     SlideParser,
     SlideParserError,
 )
-from backend.pdf_exporter import LecturePDFExporter, PDFExportError, PDFExportOptions
+from backend.pdf_exporter import (
+    JinjaLecturePDFExporter,
+    LecturePDFExporter,
+    PDFExportError,
+    PDFExportOptions,
+)
 from backend.schemas import LecturePayload, LectureRecord
 from backend.transcriber import AudioTranscriber, TranscriptResult, TranscriptSegment, TranscriptionError
 
@@ -307,6 +313,21 @@ def test_process_lecture_error_mapping_and_cleanup(tmp_path: Path) -> None:
         )
         assert resp.status_code == 502
 
+    app_missing_deepseek = create_app(
+        db_path=tmp_path / "db4.db",
+        artifacts_dir=artifacts_root,
+        llm_client_factory=lambda: _StubLLMClient(
+            error=LLMClientError("DEEPSEEK_API_KEY is missing.")
+        ),
+    )
+    with TestClient(app_missing_deepseek) as client:
+        resp = client.post(
+            "/api/lectures/process",
+            data={"notes_text": "Valid notes"},
+        )
+        assert resp.status_code == 503
+        assert list(artifacts_root.iterdir()) == []
+
 
 def test_artifact_endpoint_path_traversal_and_not_found(tmp_path: Path) -> None:
     artifacts_root = tmp_path / "artifacts"
@@ -407,6 +428,33 @@ def test_pdf_export_endpoint_success_options_and_503(tmp_path: Path) -> None:
         assert "No PDF engine installed" in fail_resp.json()["detail"]
 
 
+def test_pdf_export_endpoint_real_pdf_when_engine_available(tmp_path: Path) -> None:
+    engines = JinjaLecturePDFExporter.available_engines()
+    if not engines:
+        pytest.skip("No PDF rendering engine is available on this host")
+
+    app = create_app(
+        db_path=tmp_path / "real_pdf.db",
+        artifacts_dir=tmp_path / "real_pdf_artifacts",
+        llm_client_factory=lambda: _StubLLMClient(),
+    )
+    with TestClient(app) as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json()["pdf_engines"] == engines
+
+        created = client.post(
+            "/api/lectures/process",
+            data={"title": "Real PDF Lecture", "notes_text": "Eigenvalues and eigenvectors."},
+        ).json()
+
+        pdf_resp = client.get(f"/api/lectures/{created['id']}/pdf")
+        assert pdf_resp.status_code == 200
+        assert pdf_resp.headers["content-type"].startswith("application/pdf")
+        assert len(pdf_resp.content) > 500
+        assert pdf_resp.content.startswith(b"%PDF-")
+
+
 def test_frontend_index_contains_pipeline_controls_and_katex(tmp_path: Path) -> None:
     app = create_app(
         db_path=tmp_path / "test.db",
@@ -422,6 +470,8 @@ def test_frontend_index_contains_pipeline_controls_and_katex(tmp_path: Path) -> 
             "process-form",
             "download-pdf-btn",
             "Lecture History",
+            "DeepSeek",
             "ex-FAINT",
         ):
             assert token in html
+        assert "ILMUcode" not in html
